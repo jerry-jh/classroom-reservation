@@ -18,7 +18,6 @@ jobs:
       - name: Run tests
         run: |
           chmod +x gradlew
-          ./gradlew test --info --no-daemon | grep -E "Test.*(PASSED|FAILED|SKIPPED)|tests completed|BUILD" || true
           ./gradlew test --no-daemon
       - name: Upload test report
         if: always()
