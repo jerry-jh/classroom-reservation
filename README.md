@@ -1,0 +1,43 @@
+# 교내 강의실 예약 서비스 — 백엔드
+
+2023 GDSC 인하 Project-Marathon(팀 COMIN, 2023.10~11)에서 만든 교내 강의실 예약 서비스의 백엔드입니다.
+학과·부서별로 흩어진 강의실 예약을 한곳에서 조회하고 신청할 수 있게 하는 것이 목표였습니다.
+
+- 원본 저장소: `COMIN-Project/BE_SHARE` (팀 조직). 이 저장소는 원본 커밋 기록을 그대로 옮기되, **DB 접속 정보가 담긴 설정 파일을 모든 커밋에서 제거**한 사본입니다.
+- 백엔드 커밋은 전부 본인 작성입니다. 프론트엔드(React)는 팀원 담당입니다.
+
+## 맡은 일
+
+- Spring Boot 프로젝트 세팅과 엔티티 설계: User, Room, Facility, Reservation, Admin, Post
+- 예약 API: 생성, 조회(전체·사용자별·강의실별), 취소, 동반자 여러 명 등록
+- 예약 상태 자동 갱신 스케줄러: `@Scheduled`로 매분 예약됨 → 사용 중 → 종료 전환
+- FE–BE 연동을 위한 CORS 설정
+- AWS EC2 배포와 RDS(MySQL) 연결: 프론트 팀원이 로컬이 아닌 실제 서버에 붙어 개발할 수 있도록 구성
+
+## 기술
+
+Java 17 · Spring Boot 3.1 · Spring Data JPA · MySQL · AWS EC2 · RDS
+
+## 실행
+
+```sh
+cp src/main/resources/application.properties.example src/main/resources/application.properties
+export DB_URL=jdbc:mysql://localhost:3306/comindata DB_USERNAME=... DB_PASSWORD=...
+./gradlew bootRun
+```
+
+당시 사용한 EC2·RDS와 AWS 계정은 삭제했습니다.
+
+## 회고와 알려진 한계
+
+수상은 못 했습니다. 실제 강의실 예약은 부서별 행정 절차로 운영되는데 그 데이터와 연결하지 못해, 화면만 바뀐 서비스가 됐습니다. 시스템을 바꾸려면 현장 업무와 데이터 연동을 먼저 봐야 한다는 것을 배웠습니다.
+
+코드에서 지금 보이는 한계와 개선 방향:
+
+| 한계 | 개선 방향 |
+|---|---|
+| 같은 강의실·시간의 중복 예약을 막는 로직이 없음 | 시간대 겹침 검증 + 잠금 또는 유니크 제약, 동시 요청 테스트로 검증 |
+| 스케줄러가 매분 전체 예약을 조회·저장 | 상태가 바뀔 대상만 조회하거나 조회 시점에 상태 계산 |
+| 엔티티를 요청 본문으로 직접 받음 | 요청·응답 DTO 분리와 입력 검증(`@Valid`) |
+| 원본 저장소에 DB 접속 정보가 커밋돼 있었음 | 이 사본에서 기록 전체 제거, 설정은 환경변수로 |
+| 테스트 코드 없음 | 서비스 단위 테스트와 동시성 테스트 추가 |
