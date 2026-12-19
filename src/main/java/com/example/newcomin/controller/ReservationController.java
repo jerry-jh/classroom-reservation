@@ -14,6 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import com.example.newcomin.exception.ReservationConflictException;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.ArrayList;
@@ -127,5 +129,17 @@ public class ReservationController {
     public ResponseEntity<String> deleteReservation(@PathVariable("reservationId") Long reservationId) {
         reservationService.deleteReservation(reservationId);
         return ResponseEntity.ok("예약 정보를 삭제했습니다.");
+    }
+
+    // 같은 시간대 중복 예약 → 409 Conflict
+    @ExceptionHandler(ReservationConflictException.class)
+    public ResponseEntity<String> handleConflict(ReservationConflictException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+    }
+
+    // 잘못된 시간 범위 등 → 400 Bad Request
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<String> handleBadRequest(IllegalArgumentException e) {
+        return ResponseEntity.badRequest().body(e.getMessage());
     }
 }
