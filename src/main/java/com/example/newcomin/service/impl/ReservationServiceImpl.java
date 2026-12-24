@@ -13,12 +13,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.newcomin.exception.InvalidRequestException;
+import com.example.newcomin.exception.NotFoundException;
 import com.example.newcomin.exception.ReservationConflictException;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Optional;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -46,15 +47,15 @@ public class ReservationServiceImpl implements ReservationService {
                                          LocalDateTime startTime, LocalDateTime endTime, LocalDate reservationDate) {
         if (user == null || room == null || room.getRoomId() == null || startTime == null
                 || endTime == null || reservationDate == null) {
-            throw new IllegalArgumentException("유효하지 않은 예약 정보입니다.");
+            throw new InvalidRequestException("유효하지 않은 예약 정보입니다.");
         }
         if (!startTime.isBefore(endTime)) {
-            throw new IllegalArgumentException("종료 시각은 시작 시각보다 뒤여야 합니다.");
+            throw new InvalidRequestException("종료 시각은 시작 시각보다 뒤여야 합니다.");
         }
 
         // 1) 강의실 행을 잠근다. 같은 강의실 예약 요청은 앞 트랜잭션이 커밋/롤백할 때까지 여기서 기다린다.
         Room lockedRoom = roomRepository.findByIdForUpdate(room.getRoomId())
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 강의실입니다."));
+                .orElseThrow(() -> new NotFoundException("존재하지 않는 강의실입니다."));
 
         // 2) 잠근 상태에서 겹치는 예약을 확인한다. 확인과 저장 사이에 다른 요청이 끼어들 수 없다.
         if (reservationRepository.existsOverlapping(lockedRoom.getRoomId(), startTime, endTime)) {
@@ -82,14 +83,18 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     @Override
-    public Optional<ReservationResponse> getReservationById(Long reservationId) {
-        Optional<Reservation> reservation = reservationRepository.findById(reservationId);
-        return reservation.map(ReservationResponse::from);
+    public ReservationResponse getReservationById(Long reservationId) {
+        return ReservationResponse.from(findReservation(reservationId));
+    }
+
+    private Reservation findReservation(Long reservationId) {
+        return reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new NotFoundException("존재하지 않는 예약입니다."));
     }
 
     @Override
     public void deleteReservation(Long reservationId) {
-        reservationRepository.deleteById(reservationId);
+        reservationRepository.delete(findReservation(reservationId));
     }
 
     @Override

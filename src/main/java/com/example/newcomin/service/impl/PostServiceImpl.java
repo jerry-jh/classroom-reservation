@@ -2,6 +2,8 @@ package com.example.newcomin.service.impl;
 
 import com.example.newcomin.entity.Post;
 import com.example.newcomin.entity.User;
+import com.example.newcomin.exception.InvalidRequestException;
+import com.example.newcomin.exception.NotFoundException;
 import com.example.newcomin.repository.PostRepository;
 import com.example.newcomin.repository.UserRepository;
 import com.example.newcomin.service.PostService;
@@ -9,7 +11,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.Optional;
 import java.util.List;
 
 @Service
@@ -38,14 +39,14 @@ public class PostServiceImpl implements PostService {
 
             return postRepository.save(post);
         } else {
-            throw new IllegalArgumentException("유효하지 않은 건의사항 정보입니다.");
+            throw new InvalidRequestException("유효하지 않은 건의사항 정보입니다.");
         }
     }
 
     @Override
     public Post getPostById(Long postId){
-        Optional<Post> optionalPost = postRepository.findById(postId);
-        return optionalPost.get();
+        return postRepository.findById(postId)
+                .orElseThrow(() -> new NotFoundException("존재하지 않는 건의사항입니다."));
     }
 
     @Override
@@ -55,7 +56,7 @@ public class PostServiceImpl implements PostService {
 
     @Override
     public Post updatePost(Post post){
-        Post existingPost = postRepository.findById(post.getPostId()).get();
+        Post existingPost = getPostById(post.getPostId());
         existingPost.setPostTitle(post.getPostTitle());
         existingPost.setPostContent(post.getPostContent());
         existingPost.setPostDate(post.getPostDate());
@@ -65,6 +66,6 @@ public class PostServiceImpl implements PostService {
 
     @Override
     public void deletePost(Long postId){
-        postRepository.deleteById(postId);
+        postRepository.delete(getPostById(postId));
     }
 }

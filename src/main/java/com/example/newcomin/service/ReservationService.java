@@ -7,7 +7,6 @@ import com.example.newcomin.dto.ReservationResponse;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 public interface ReservationService {
     // 예약 생성
@@ -17,7 +16,7 @@ public interface ReservationService {
     // 전체 예약 조회
     List<ReservationResponse> getAllReservations();
     // 예약 아이디로 조회
-    Optional<ReservationResponse> getReservationById(Long reservationId);
+    ReservationResponse getReservationById(Long reservationId);
     // 회원으로 조회
     List<ReservationResponse> getUserReservations(User user);
     // 강의실로 조회

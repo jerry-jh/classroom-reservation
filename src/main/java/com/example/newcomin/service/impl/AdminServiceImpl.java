@@ -2,12 +2,12 @@ package com.example.newcomin.service.impl;
 
 import com.example.newcomin.entity.Admin;
 import com.example.newcomin.entity.User;
+import com.example.newcomin.exception.NotFoundException;
 import com.example.newcomin.repository.AdminRepository;
 import com.example.newcomin.repository.UserRepository;
 import com.example.newcomin.service.AdminService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import java.util.Optional;
 import java.util.List;
 
 @Service
@@ -32,13 +32,13 @@ public class AdminServiceImpl implements AdminService {
 
     private User findUser(Long userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+                .orElseThrow(() -> new NotFoundException("존재하지 않는 사용자입니다."));
     }
 
     @Override
     public Admin getAdminById(Long adminId){
-        Optional<Admin> optionalAdmin = adminRepository.findById(adminId);
-        return optionalAdmin.get();
+        return adminRepository.findById(adminId)
+                .orElseThrow(() -> new NotFoundException("존재하지 않는 관리자입니다."));
     }
     @Override
     public List<Admin> getAllAdmins(){
@@ -47,7 +47,7 @@ public class AdminServiceImpl implements AdminService {
 
     @Override
     public Admin updateAdmin(Long adminId, Long userId){
-        Admin existingAdmin = adminRepository.findById(adminId).get();
+        Admin existingAdmin = getAdminById(adminId);
         existingAdmin.setUserId(findUser(userId));
         Admin updatedAdmin = adminRepository.save(existingAdmin);
         return updatedAdmin;
@@ -55,6 +55,6 @@ public class AdminServiceImpl implements AdminService {
 
     @Override
     public void deleteAdmin(Long adminId){
-        adminRepository.deleteById(adminId);
+        adminRepository.delete(getAdminById(adminId));
     }
 }

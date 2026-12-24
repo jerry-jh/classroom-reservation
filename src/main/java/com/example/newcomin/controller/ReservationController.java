@@ -17,11 +17,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import com.example.newcomin.exception.ReservationConflictException;
-
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 
 @RestController
@@ -72,21 +69,15 @@ public class ReservationController {
 
     // 예약 아이디로 조회
     @GetMapping("/{reservationId}")
-    public ResponseEntity<Optional<ReservationResponse>> getReservationById(@PathVariable Long reservationId) {
-        Optional<ReservationResponse> reservation = reservationService.getReservationById(reservationId);
-        if (reservation.isPresent()) {
-            return ResponseEntity.ok(reservation);
-        } else {
-            return ResponseEntity.notFound().build();
-        }
+    public ResponseEntity<ReservationResponse> getReservationById(@PathVariable Long reservationId) {
+        return ResponseEntity.ok(reservationService.getReservationById(reservationId));
     }
 
 
     // 특정 사용자의 예약 조회
     @GetMapping("user/{userId}")
     public ResponseEntity<List<ReservationResponse>> getUserReservations(@PathVariable Long userId) {
-        User user = new User();
-        user.setUserId(userId);
+        User user = userService.getUserById(userId);
         List<ReservationResponse> userReservations = reservationService.getUserReservations(user);
         return ResponseEntity.ok(userReservations);
     }
@@ -94,8 +85,7 @@ public class ReservationController {
     // 특정 방의 예약 조회
     @GetMapping("room/{roomId}")
     public ResponseEntity<List<ReservationResponse>> getReservationsByRoom(@PathVariable Long roomId) {
-        Room room = new Room();
-        room.setRoomId(roomId);
+        Room room = roomService.getRoomById(roomId);
         List<ReservationResponse> roomReservations = reservationService.getReservationsByRoom(room);
         return ResponseEntity.ok(roomReservations);
     }
@@ -105,17 +95,5 @@ public class ReservationController {
     public ResponseEntity<String> deleteReservation(@PathVariable("reservationId") Long reservationId) {
         reservationService.deleteReservation(reservationId);
         return ResponseEntity.ok("예약 정보를 삭제했습니다.");
-    }
-
-    // 같은 시간대 중복 예약 → 409 Conflict
-    @ExceptionHandler(ReservationConflictException.class)
-    public ResponseEntity<String> handleConflict(ReservationConflictException e) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
-    }
-
-    // 잘못된 시간 범위 등 → 400 Bad Request
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<String> handleBadRequest(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(e.getMessage());
     }
 }

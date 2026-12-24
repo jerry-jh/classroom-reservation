@@ -3,13 +3,14 @@ package com.example.newcomin.service.impl;
 import com.example.newcomin.entity.Room;
 import com.example.newcomin.entity.Admin;
 import com.example.newcomin.entity.Facility;
+import com.example.newcomin.exception.InvalidRequestException;
+import com.example.newcomin.exception.NotFoundException;
 import com.example.newcomin.repository.AdminRepository;
 import com.example.newcomin.repository.RoomRepository;
 import com.example.newcomin.repository.FacilityRepository;
 import com.example.newcomin.service.RoomService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import java.util.Optional;
 import java.util.List;
 
 @Service
@@ -39,14 +40,14 @@ public class RoomServiceImpl implements RoomService {
 
             return roomRepository.save(room);
         } else {
-            throw new IllegalArgumentException("유효하지 않은 객실 정보입니다.");
+            throw new InvalidRequestException("유효하지 않은 강의실 정보입니다.");
         }
     }
 
     @Override
     public Room getRoomById(Long roomId){
-        Optional<Room> optionalRoom = roomRepository.findById(roomId);
-        return optionalRoom.get();
+        return roomRepository.findById(roomId)
+                .orElseThrow(() -> new NotFoundException("존재하지 않는 강의실입니다."));
     }
     @Override
     public List<Room> getAllRooms(){
@@ -55,7 +56,7 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     public Room updateRoom(Room room){
-        Room existingRoom = roomRepository.findById(room.getRoomId()).get();
+        Room existingRoom = getRoomById(room.getRoomId());
         existingRoom.setRoomName(room.getRoomName());
         existingRoom.setRoomCapacity(room.getRoomCapacity());
         Room updatedRoom = roomRepository.save(existingRoom);
@@ -64,6 +65,6 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     public void deleteRoom(Long roomId){
-        roomRepository.deleteById(roomId);
+        roomRepository.delete(getRoomById(roomId));
     }
 }
