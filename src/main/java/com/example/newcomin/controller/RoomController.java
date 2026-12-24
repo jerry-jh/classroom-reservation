@@ -1,6 +1,8 @@
 package com.example.newcomin.controller;
 
-import com.example.newcomin.entity.Post;
+import com.example.newcomin.dto.RoomCreateRequest;
+import com.example.newcomin.dto.RoomResponse;
+import com.example.newcomin.dto.RoomUpdateRequest;
 import com.example.newcomin.service.FacilityService;
 import com.example.newcomin.service.AdminService;
 import com.example.newcomin.service.RoomService;
@@ -8,6 +10,7 @@ import com.example.newcomin.entity.Facility;
 import com.example.newcomin.entity.Admin;
 import com.example.newcomin.entity.Room;
 
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,50 +27,36 @@ public class RoomController {
 
     // 등록
     @PostMapping
-    public ResponseEntity<Room> createRoom(@RequestBody Room room) {
-        if (room != null && room.getFacilityId() != null
-                && room.getRoomName() != null && room.getRoomCapacity() != null) {
-
-            Long facilityId = room.getFacilityId().getFacilityId(); // Facility ID 가져오기
-            Facility facility = facilityService.getFacilityById(facilityId); // Facility ID를 매개변수로 사용하여 호출
-            Long adminId = room.getAdminId().getAdminId();
-            Admin admin = adminService.getAdminById(adminId);
-
-            if (facility != null) {
-                Room savedRoom = roomService.createRoom(facility, admin, room.getRoomName(), room.getRoomCapacity());
-                if (savedRoom != null) {
-                    return new ResponseEntity<>(savedRoom, HttpStatus.CREATED);
-                } else {
-                    return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
-                }
-            } else {
-                return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-            }
-        } else {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
+    public ResponseEntity<RoomResponse> createRoom(@Valid @RequestBody RoomCreateRequest request) {
+        Facility facility = facilityService.getFacilityById(request.facilityId().facilityId());
+        Admin admin = adminService.getAdminById(request.adminId().adminId());
+        Room savedRoom = roomService.createRoom(facility, admin, request.roomName(), request.roomCapacity());
+        return new ResponseEntity<>(RoomResponse.from(savedRoom), HttpStatus.CREATED);
     }
 
     // 조회
     @GetMapping("/{roomId}")
-    public ResponseEntity<Room> getRoomById(@PathVariable("roomId") Long roomId){
+    public ResponseEntity<RoomResponse> getRoomById(@PathVariable("roomId") Long roomId){
         Room room = roomService.getRoomById(roomId);
-        return new ResponseEntity<>(room, HttpStatus.OK);
+        return new ResponseEntity<>(RoomResponse.from(room), HttpStatus.OK);
     }
 
     @GetMapping
-    public ResponseEntity<List<Room>> getAllRooms(){
+    public ResponseEntity<List<RoomResponse>> getAllRooms(){
         List<Room> rooms = roomService.getAllRooms();
-        return new ResponseEntity<>(rooms,HttpStatus.OK);
+        return new ResponseEntity<>(rooms.stream().map(RoomResponse::from).toList(), HttpStatus.OK);
     }
 
     // 수정
     @PutMapping("/{roomId}")
-    public ResponseEntity<Room> updateRoom(@PathVariable("roomId") Long roomId,
-                                           @RequestBody Room room){
+    public ResponseEntity<RoomResponse> updateRoom(@PathVariable("roomId") Long roomId,
+                                           @Valid @RequestBody RoomUpdateRequest request){
+        Room room = new Room();
         room.setRoomId(roomId);
+        room.setRoomName(request.roomName());
+        room.setRoomCapacity(request.roomCapacity());
         Room updatedRoom = roomService.updateRoom(room);
-        return new ResponseEntity<>(updatedRoom,HttpStatus.OK);
+        return new ResponseEntity<>(RoomResponse.from(updatedRoom), HttpStatus.OK);
     }
 
     // 삭제

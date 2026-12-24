@@ -1,8 +1,11 @@
 package com.example.newcomin.controller;
 
+import com.example.newcomin.dto.UserRequest;
+import com.example.newcomin.dto.UserResponse;
 import com.example.newcomin.service.UserService;
 import com.example.newcomin.entity.User;
 
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,30 +21,31 @@ public class UserController {
 
     // 등록
     @PostMapping
-    public ResponseEntity<User> createUser(@RequestBody User user){
-        User savedUser = userService.createUser(user);
-        return new ResponseEntity<>(savedUser, HttpStatus.CREATED);
+    public ResponseEntity<UserResponse> createUser(@Valid @RequestBody UserRequest request){
+        User savedUser = userService.createUser(request.toEntity());
+        return new ResponseEntity<>(UserResponse.from(savedUser), HttpStatus.CREATED);
     }
 
     // 조회
     @GetMapping("/{userId}")
-    public ResponseEntity<User> getUserById(@PathVariable("userId") Long userId){
+    public ResponseEntity<UserResponse> getUserById(@PathVariable("userId") Long userId){
         User user = userService.getUserById(userId);
-        return new ResponseEntity<>(user,HttpStatus.OK);
+        return new ResponseEntity<>(UserResponse.from(user), HttpStatus.OK);
     }
     @GetMapping
-    public ResponseEntity<List<User>> getAllUsers(){
+    public ResponseEntity<List<UserResponse>> getAllUsers(){
         List<User> users = userService.getAllUsers();
-        return new ResponseEntity<>(users,HttpStatus.OK);
+        return new ResponseEntity<>(users.stream().map(UserResponse::from).toList(), HttpStatus.OK);
     }
 
     // 수정
     @PutMapping("/{userId}")
-    public ResponseEntity<User> updateUser(@PathVariable("userId") Long userId,
-                                           @RequestBody User user){
+    public ResponseEntity<UserResponse> updateUser(@PathVariable("userId") Long userId,
+                                           @Valid @RequestBody UserRequest request){
+        User user = request.toEntity();
         user.setUserId(userId);
         User updatedUser = userService.updateUser(user);
-        return new ResponseEntity<>(updatedUser,HttpStatus.OK);
+        return new ResponseEntity<>(UserResponse.from(updatedUser), HttpStatus.OK);
     }
 
     // 삭제

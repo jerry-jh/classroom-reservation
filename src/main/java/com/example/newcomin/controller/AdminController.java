@@ -1,9 +1,12 @@
 package com.example.newcomin.controller;
 
+import com.example.newcomin.dto.AdminResponse;
+import com.example.newcomin.dto.AdminUpdateRequest;
+import com.example.newcomin.dto.UserIdRequest;
 import com.example.newcomin.service.AdminService;
 import com.example.newcomin.entity.Admin;
-import com.example.newcomin.entity.User;
 
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,40 +21,29 @@ public class AdminController {
 
     // 등록
     @PostMapping
-    public ResponseEntity<Admin> createAdmin(@RequestBody User user) {
-        if (user != null && user.getUserId() != null) {
-            // AdminService를 사용하여 Admin을 생성합니다.
-            Admin savedAdmin = adminService.createAdmin(user);
-            if (savedAdmin != null) {
-                return new ResponseEntity<>(savedAdmin, HttpStatus.CREATED);
-            } else {
-                // Admin 생성에 실패한 경우 처리할 코드를 추가할 수 있습니다.
-                return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
-            }
-        } else {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
+    public ResponseEntity<AdminResponse> createAdmin(@Valid @RequestBody UserIdRequest request) {
+        Admin savedAdmin = adminService.createAdmin(request.userId());
+        return new ResponseEntity<>(AdminResponse.from(savedAdmin), HttpStatus.CREATED);
     }
 
     // 조회
     @GetMapping("/{adminId}")
-    public ResponseEntity<Admin> getAdminById(@PathVariable("adminId") Long adminId){
+    public ResponseEntity<AdminResponse> getAdminById(@PathVariable("adminId") Long adminId){
         Admin admin = adminService.getAdminById(adminId);
-        return new ResponseEntity<>(admin, HttpStatus.OK);
+        return new ResponseEntity<>(AdminResponse.from(admin), HttpStatus.OK);
     }
     @GetMapping
-    public ResponseEntity<List<Admin>> getAllAdmins(){
+    public ResponseEntity<List<AdminResponse>> getAllAdmins(){
         List<Admin> admins = adminService.getAllAdmins();
-        return new ResponseEntity<>(admins,HttpStatus.OK);
+        return new ResponseEntity<>(admins.stream().map(AdminResponse::from).toList(), HttpStatus.OK);
     }
 
     // 수정
     @PutMapping("/{adminId}")
-    public ResponseEntity<Admin> updateAdmin(@PathVariable("adminId") Long adminId,
-                                           @RequestBody Admin admin){
-        admin.setAdminId(adminId);
-        Admin updatedAdmin = adminService.updateAdmin(admin);
-        return new ResponseEntity<>(updatedAdmin,HttpStatus.OK);
+    public ResponseEntity<AdminResponse> updateAdmin(@PathVariable("adminId") Long adminId,
+                                           @Valid @RequestBody AdminUpdateRequest request){
+        Admin updatedAdmin = adminService.updateAdmin(adminId, request.userId().userId());
+        return new ResponseEntity<>(AdminResponse.from(updatedAdmin), HttpStatus.OK);
     }
 
     // 삭제

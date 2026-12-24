@@ -2,9 +2,13 @@ package com.example.newcomin.controller;
 
 import com.example.newcomin.entity.Post;
 import com.example.newcomin.entity.User;
+import com.example.newcomin.dto.PostCreateRequest;
+import com.example.newcomin.dto.PostResponse;
+import com.example.newcomin.dto.PostUpdateRequest;
 import com.example.newcomin.service.PostService;
 import com.example.newcomin.service.UserService;
 
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,46 +28,36 @@ public class PostController {
 
     // 등록
     @PostMapping
-    public ResponseEntity<Post> createPost(@RequestBody Post post) {
-        if (post != null && post.getUserId() != null
-                && post.getPostTitle() != null && post.getPostContent() != null) {
-            Long userId = post.getUserId().getUserId();
-            User user = userService.getUserById(userId);
-
-            if (user != null) {
-                LocalDateTime postDate = LocalDateTime.now(); // 현재 시간을 가져와서 postDate로 설정
-                Post savedPost = postService.createPost(user, postDate, post.getPostTitle(), post.getPostContent());
-                return new ResponseEntity<>(savedPost, HttpStatus.CREATED);
-            } else {
-                // Admin 생성에 실패한 경우 처리할 코드를 추가할 수 있습니다.
-                return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
-            }
-        } else {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
+    public ResponseEntity<PostResponse> createPost(@Valid @RequestBody PostCreateRequest request) {
+        User user = userService.getUserById(request.userId().userId());
+        Post savedPost = postService.createPost(user, LocalDateTime.now(), request.postTitle(), request.postContent());
+        return new ResponseEntity<>(PostResponse.from(savedPost), HttpStatus.CREATED);
     }
-
 
     // 조회
     @GetMapping("/{postId}")
-    public ResponseEntity<Post> getPostById(@PathVariable("postId") Long postId){
+    public ResponseEntity<PostResponse> getPostById(@PathVariable("postId") Long postId){
         Post post = postService.getPostById(postId);
-        return new ResponseEntity<>(post,HttpStatus.OK);
+        return new ResponseEntity<>(PostResponse.from(post), HttpStatus.OK);
     }
 
     @GetMapping
-    public ResponseEntity<List<Post>> getAllPosts(){
+    public ResponseEntity<List<PostResponse>> getAllPosts(){
         List<Post> posts = postService.getAllPosts();
-        return new ResponseEntity<>(posts,HttpStatus.OK);
+        return new ResponseEntity<>(posts.stream().map(PostResponse::from).toList(), HttpStatus.OK);
     }
 
     // 수정
     @PutMapping("/{postId}")
-    public ResponseEntity<Post> updatePost(@PathVariable("postId") Long postId,
-                                           @RequestBody Post post){
+    public ResponseEntity<PostResponse> updatePost(@PathVariable("postId") Long postId,
+                                           @Valid @RequestBody PostUpdateRequest request){
+        Post post = new Post();
         post.setPostId(postId);
+        post.setPostTitle(request.postTitle());
+        post.setPostContent(request.postContent());
+        post.setPostDate(request.postDate());
         Post updatedPost = postService.updatePost(post);
-        return new ResponseEntity<>(updatedPost,HttpStatus.OK);
+        return new ResponseEntity<>(PostResponse.from(updatedPost), HttpStatus.OK);
     }
 
     // 삭제
