@@ -26,6 +26,8 @@ export DB_URL=jdbc:mysql://localhost:3306/comindata DB_USERNAME=... DB_PASSWORD=
 ./gradlew bootRun
 ```
 
+프론트 주소가 `http://localhost:3000`이 아니면 `CORS_ALLOWED_ORIGINS` 환경변수에 넣습니다. 여러 개면 쉼표로 구분합니다.
+
 당시 사용한 EC2·RDS와 AWS 계정은 삭제했습니다.
 
 ## 중복 예약 방지 (2026-12 추가)
@@ -51,6 +53,5 @@ export DB_URL=jdbc:mysql://localhost:3306/comindata DB_USERNAME=... DB_PASSWORD=
 | 한계 | 개선 방향 |
 |---|---|
 | 스케줄러가 매분 전체 예약을 조회·저장 | 상태가 바뀔 대상만 조회하거나 조회 시점에 상태 계산 |
-| 엔티티를 요청 본문으로 직접 받음 | 요청·응답 DTO 분리와 입력 검증(`@Valid`) |
 | 원본 저장소에 DB 접속 정보가 커밋돼 있었음 | 이 사본에서 기록 전체 제거, 설정은 환경변수로 |
 | 예약 외 기능의 테스트 코드 없음 | 서비스 단위 테스트 추가 |
