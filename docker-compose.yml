@@ -28,6 +28,7 @@ services:
       mysql:
         condition: service_healthy
     environment:
+      SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/comindata
       SPRING_DATASOURCE_USERNAME: comin
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
@@ -39,12 +40,41 @@ services:
       # 127.0.0.1: 같은 와이파이의 다른 컴퓨터에서는 접속할 수 없다.
       - "127.0.0.1:${APP_PORT:-8081}:8080"
     healthcheck:
-      # 강의실 목록은 DB를 조회하므로 앱과 DB 연결을 함께 확인한다.
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/api/rooms"]
+      # DB 연결까지 확인한다. 9091은 컨테이너 안에서만 보이는 관리용 포트다.
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:9091/actuator/health"]
       interval: 5s
       timeout: 3s
       retries: 20
       start_period: 60s
 
+  # 앱의 지표를 5초마다 모은다. http://localhost:9090
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+
+  # 지표를 그래프로 본다. http://localhost:3001 (아이디 admin)
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?.env.example을 보고 .env에 추가해 주세요}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+
+  # 부하 테스트. 평소에는 켜지지 않는다.
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: [loadtest]
+    volumes:
+      - ./k6:/scripts:ro
+    command: run /scripts/load-test.js
+
 volumes:
   mysql-data:
+  prometheus-data:

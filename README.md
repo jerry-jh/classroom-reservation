@@ -27,7 +27,20 @@ cp .env.example .env   # 비밀번호를 바꿔 주세요
 docker compose up -d --build --wait
 ```
 
-Java로 직접 실행할 때:
+- Prometheus: http://localhost:9090
+- Grafana: http://localhost:3001 (아이디 `admin`, 비밀번호는 `.env`의 `GRAFANA_PASSWORD`)
+
+### 부하 테스트
+
+예약 데이터가 많이 생기므로, 평소 환경과 분리된 임시 환경(`-p classroom-load`)에서 돌리고 지웁니다. 결과는 [기록](docs/progress.md)에 있습니다.
+
+```sh
+docker compose -p classroom-load --env-file .env --env-file k6/ports.env up -d --build --wait
+docker compose -p classroom-load --env-file .env --env-file k6/ports.env run --rm k6
+docker compose -p classroom-load --env-file .env --env-file k6/ports.env down -v
+```
+
+### Java로 직접 실행할 때
 
 ```sh
 cp src/main/resources/application.properties.example src/main/resources/application.properties
