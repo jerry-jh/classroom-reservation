@@ -114,21 +114,16 @@ public class ReservationServiceImpl implements ReservationService {
 
     }
 
+    // 예약을 읽어 와서 다시 저장하지 않고, 상태가 틀린 행만 UPDATE로 바꾼다.
+    // 읽기와 저장 사이에 취소된 예약을 다시 INSERT하는 일이 없고, 예약이 늘어도 SQL은 3개다.
+    // 일부러 @Transactional을 붙이지 않았다. UPDATE마다 바로 커밋해서 행 잠금을 짧게 잡는다.
+    // 중간에 실패해도 다음 1분에 남은 것이 바로잡힌다.
     @Override
     @Scheduled(cron = "0 * * * * *")
     public void updateReservationStatus() {
-        List<Reservation> reservations = reservationRepository.findAll();
         LocalDateTime now = LocalDateTime.now();
-
-        for (Reservation reservation : reservations) {
-            if (now.isAfter(reservation.getStartTime()) && now.isBefore(reservation.getEndTime())) {
-                reservation.setReservationStatus(ReservationStatus.IN_USE);
-            } else if (now.isBefore(reservation.getStartTime())) {
-                reservation.setReservationStatus(ReservationStatus.RESERVED);
-            } else if (now.isAfter(reservation.getEndTime())) {
-                reservation.setReservationStatus(ReservationStatus.AVAILABLE);
-            }
-        }
-        reservationRepository.saveAll(reservations); // 변경된 예약 상태를 저장
+        reservationRepository.markReserved(now);
+        reservationRepository.markInUse(now);
+        reservationRepository.markAvailable(now);
     }
 }

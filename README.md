@@ -10,7 +10,7 @@
 
 - Spring Boot 프로젝트 세팅과 엔티티 설계: User, Room, Facility, Reservation, Admin, Post
 - 예약 API: 생성, 조회(전체·사용자별·강의실별), 취소, 동반자 여러 명 등록
-- 예약 상태 자동 갱신 스케줄러: `@Scheduled`로 매분 예약됨 → 사용 중 → 종료 전환
+- 예약 상태 자동 갱신 스케줄러: `@Scheduled`로 매분 예약됨 → 사용 중 → 종료 전환 (2026-12에 UPDATE 3개로 개선, [기록](docs/progress.md))
 - FE–BE 연동을 위한 CORS 설정
 - AWS EC2 배포와 RDS(MySQL) 연결: 프론트 팀원이 로컬이 아닌 실제 서버에 붙어 개발할 수 있도록 구성
 
@@ -52,6 +52,5 @@ export DB_URL=jdbc:mysql://localhost:3306/comindata DB_USERNAME=... DB_PASSWORD=
 
 | 한계 | 개선 방향 |
 |---|---|
-| 스케줄러가 매분 전체 예약을 조회·저장 | 상태가 바뀔 대상만 조회하거나 조회 시점에 상태 계산 |
 | 원본 저장소에 DB 접속 정보가 커밋돼 있었음 | 이 사본에서 기록 전체 제거, 설정은 환경변수로 |
 | 예약 외 기능의 테스트 코드 없음 | 서비스 단위 테스트 추가 |
