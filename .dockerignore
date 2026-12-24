@@ -1,0 +1,9 @@
+# 이미지에 필요한 것만 허용한다. 비밀값(.env, application.properties)이 실수로 들어가지 않는다.
+*
+!gradlew
+!gradle
+!build.gradle
+!settings.gradle
+!src
+src/test
+src/main/resources/application.properties

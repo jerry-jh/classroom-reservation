@@ -25,3 +25,12 @@ jobs:
         with:
           name: test-report
           path: build/reports/tests/test
+
+  docker-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t classroom-reservation:ci .
+      - name: Check that the container does not run as root
+        run: test "$(docker run --rm --entrypoint id classroom-reservation:ci -u)" = 10001

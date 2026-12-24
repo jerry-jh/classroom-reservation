@@ -20,6 +20,15 @@ Java 17 · Spring Boot 3.1 · Spring Data JPA · MySQL · AWS EC2 · RDS
 
 ## 실행
 
+Docker만 있으면 됩니다. (앱 + MySQL, 주소는 http://localhost:8081)
+
+```sh
+cp .env.example .env   # 비밀번호를 바꿔 주세요
+docker compose up -d --build --wait
+```
+
+Java로 직접 실행할 때:
+
 ```sh
 cp src/main/resources/application.properties.example src/main/resources/application.properties
 export DB_URL=jdbc:mysql://localhost:3306/comindata DB_USERNAME=... DB_PASSWORD=...
