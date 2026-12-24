@@ -1,7 +1,9 @@
 package com.example.newcomin.controller;
 
+import com.example.newcomin.dto.ReservationCreateRequest;
+import com.example.newcomin.dto.ReservationCreateResponse;
+import com.example.newcomin.dto.ReservationResponse;
 import com.example.newcomin.entity.Reservation;
-import com.example.newcomin.entity.ReservationDTO;
 import com.example.newcomin.entity.ReservationStatus;
 import com.example.newcomin.entity.Room;
 import com.example.newcomin.entity.User;
@@ -9,6 +11,7 @@ import com.example.newcomin.service.UserService;
 import com.example.newcomin.service.ReservationService;
 import com.example.newcomin.service.RoomService;
 
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,7 +21,6 @@ import com.example.newcomin.exception.ReservationConflictException;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.ArrayList;
 import java.util.Optional;
 
 
@@ -33,73 +35,47 @@ public class ReservationController {
 
     // 예약 정보 등록
     @PostMapping
-    public ResponseEntity<Reservation> createReservation(@RequestBody Reservation reservation) {
-        if (reservation != null && reservation.getUserId() != null
-                && reservation.getRoomId() != null
-                && reservation.getStartTime() != null
-                && reservation.getEndTime() != null
-                && reservation.getReservationDate() != null) {
-
-            Long userId = reservation.getUserId().getUserId();
-            List<Long> companions = reservation.getCompanions();
-
-            Long roomId = reservation.getRoomId().getRoomId();
-            User user = userService.getUserById(userId);
-            Room room = roomService.getRoomById(roomId);
-
-            List<User> companionUsers = new ArrayList<>();
-
-            for (Long companionId : companions) {
-                User companionUser = userService.getUserById(companionId);
-                if (companionUser != null) {
-                    companionUsers.add(companionUser);
-                } else {
-                    return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-                }
-            }
-
-            if (user != null && room != null) {
-                // 예약 상태 판단
-                LocalDateTime now = LocalDateTime.now();
-                ReservationStatus reservationStatus;
-                if (now.isAfter(reservation.getStartTime()) && now.isBefore(reservation.getEndTime())) {
-                    reservationStatus = ReservationStatus.IN_USE;
-                } else if (now.isBefore(reservation.getStartTime())) {
-                    reservationStatus = ReservationStatus.RESERVED;
-                } else {
-                    reservationStatus = ReservationStatus.AVAILABLE;
-                }
-                Reservation savedReservation = reservationService.createReservation(
-                        user, companions, room, reservationStatus,
-                        reservation.getStartTime(), reservation.getEndTime(),
-                        reservation.getReservationDate());
-                if (savedReservation != null) {
-                    return new ResponseEntity<>(savedReservation, HttpStatus.CREATED);
-                } else {
-                    return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
-                }
-            } else {
-                return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-            }
-        } else {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+    public ResponseEntity<ReservationCreateResponse> createReservation(
+            @Valid @RequestBody ReservationCreateRequest request) {
+        // 아래 조회들은 예약 트랜잭션이 시작되기 전에 끝난다.
+        // createReservation 트랜잭션의 첫 쿼리는 강의실 잠금이어야 하므로, 이 메서드에 @Transactional을 붙이면 안 된다.
+        User user = userService.getUserById(request.userId().userId());
+        Room room = roomService.getRoomById(request.roomId().roomId());
+        for (Long companionId : request.companions()) {
+            userService.getUserById(companionId); // 없는 사용자면 예외
         }
+
+        Reservation savedReservation = reservationService.createReservation(
+                user, request.companions(), room, decideStatus(request.startTime(), request.endTime()),
+                request.startTime(), request.endTime(), request.reservationDate());
+        return new ResponseEntity<>(ReservationCreateResponse.from(savedReservation), HttpStatus.CREATED);
+    }
+
+    // 예약 상태 판단
+    private ReservationStatus decideStatus(LocalDateTime startTime, LocalDateTime endTime) {
+        LocalDateTime now = LocalDateTime.now();
+        if (now.isAfter(startTime) && now.isBefore(endTime)) {
+            return ReservationStatus.IN_USE;
+        } else if (now.isBefore(startTime)) {
+            return ReservationStatus.RESERVED;
+        }
+        return ReservationStatus.AVAILABLE;
     }
 
     // 모든 예약 조회
     @GetMapping
-    public ResponseEntity<List<ReservationDTO>> getAllReservations() {
-        List<ReservationDTO> reservations = reservationService.getAllReservations();
+    public ResponseEntity<List<ReservationResponse>> getAllReservations() {
+        List<ReservationResponse> reservations = reservationService.getAllReservations();
         return ResponseEntity.ok(reservations);
     }
 
 
     // 예약 아이디로 조회
     @GetMapping("/{reservationId}")
-    public ResponseEntity<Optional<ReservationDTO>> getReservationById(@PathVariable Long reservationId) {
-        Optional<ReservationDTO> reservationDTO = reservationService.getReservationById(reservationId);
-        if (reservationDTO.isPresent()) {
-            return ResponseEntity.ok(reservationDTO);
+    public ResponseEntity<Optional<ReservationResponse>> getReservationById(@PathVariable Long reservationId) {
+        Optional<ReservationResponse> reservation = reservationService.getReservationById(reservationId);
+        if (reservation.isPresent()) {
+            return ResponseEntity.ok(reservation);
         } else {
             return ResponseEntity.notFound().build();
         }
@@ -108,19 +84,19 @@ public class ReservationController {
 
     // 특정 사용자의 예약 조회
     @GetMapping("user/{userId}")
-    public ResponseEntity<List<ReservationDTO>> getUserReservations(@PathVariable Long userId) {
+    public ResponseEntity<List<ReservationResponse>> getUserReservations(@PathVariable Long userId) {
         User user = new User();
         user.setUserId(userId);
-        List<ReservationDTO> userReservations = reservationService.getUserReservations(user);
+        List<ReservationResponse> userReservations = reservationService.getUserReservations(user);
         return ResponseEntity.ok(userReservations);
     }
 
     // 특정 방의 예약 조회
     @GetMapping("room/{roomId}")
-    public ResponseEntity<List<ReservationDTO>> getReservationsByRoom(@PathVariable Long roomId) {
+    public ResponseEntity<List<ReservationResponse>> getReservationsByRoom(@PathVariable Long roomId) {
         Room room = new Room();
         room.setRoomId(roomId);
-        List<ReservationDTO> roomReservations = reservationService.getReservationsByRoom(room);
+        List<ReservationResponse> roomReservations = reservationService.getReservationsByRoom(room);
         return ResponseEntity.ok(roomReservations);
     }
 

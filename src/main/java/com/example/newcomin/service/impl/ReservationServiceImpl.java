@@ -4,7 +4,7 @@ import com.example.newcomin.entity.*;
 import com.example.newcomin.entity.User;
 import com.example.newcomin.entity.Room;
 import com.example.newcomin.entity.Reservation;
-import com.example.newcomin.entity.ReservationDTO;
+import com.example.newcomin.dto.ReservationResponse;
 import com.example.newcomin.repository.ReservationRepository;
 import com.example.newcomin.repository.RoomRepository;
 import com.example.newcomin.repository.UserRepository;
@@ -30,31 +30,6 @@ public class ReservationServiceImpl implements ReservationService {
     private final ReservationRepository reservationRepository;
     private final UserRepository userRepository;
     private final RoomRepository roomRepository;
-
-    private ReservationDTO convertToDTO(Reservation reservation) {
-        ReservationDTO dto = new ReservationDTO();
-
-        // Reservation 객체의 필드 값을 ReservationDTO 객체로 복사
-        dto.setReservationId(reservation.getReservationId());
-        dto.setReservationStatus(reservation.getReservationStatus());
-        dto.setReservationDate(reservation.getReservationDate());
-
-        // startTime 추출 (localdatetime에서 string으로 변환하는 과정)
-        String startTime = reservation.getStartTime().toString();
-        startTime = startTime.substring(11, 16); // "YYYY-MM-DDTHH:MM:SS"에서 12-16자리만 추출
-        dto.setStartTime(startTime);
-
-        // endTime 추출 (localdatetime에서 string으로 변환하는 과정)
-        String endTime = reservation.getEndTime().toString();
-        endTime = endTime.substring(11, 16); // "YYYY-MM-DDTHH:MM:SS"에서 12-16자리만 추출
-        dto.setEndTime(endTime);
-
-        dto.setCompanions(reservation.getCompanions());
-        dto.setRoomId(reservation.getRoomId());
-        dto.setUserId(reservation.getUserId());
-
-        return dto;
-    }
 
     @Autowired
     public ReservationServiceImpl(ReservationRepository reservationRepository,
@@ -99,17 +74,17 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     @Override
-    public List<ReservationDTO> getAllReservations() {
+    public List<ReservationResponse> getAllReservations() {
         List<Reservation> reservations = reservationRepository.findAll();
         return reservations.stream()
-                .map(this::convertToDTO)
+                .map(ReservationResponse::from)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public Optional<ReservationDTO> getReservationById(Long reservationId) {
+    public Optional<ReservationResponse> getReservationById(Long reservationId) {
         Optional<Reservation> reservation = reservationRepository.findById(reservationId);
-        return reservation.map(this::convertToDTO);
+        return reservation.map(ReservationResponse::from);
     }
 
     @Override
@@ -118,18 +93,18 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     @Override
-    public List<ReservationDTO> getUserReservations(User user) {
+    public List<ReservationResponse> getUserReservations(User user) {
         List<Reservation> reservation = reservationRepository.findByUserId(user);
         return reservation.stream()
-                .map(this::convertToDTO)
+                .map(ReservationResponse::from)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public List<ReservationDTO> getReservationsByRoom(Room room) {
+    public List<ReservationResponse> getReservationsByRoom(Room room) {
         List<Reservation> reservation =  reservationRepository.findByRoomId(room);
         return reservation.stream()
-                .map(this::convertToDTO)
+                .map(ReservationResponse::from)
                 .collect(Collectors.toList());
 
     }

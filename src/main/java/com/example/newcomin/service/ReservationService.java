@@ -2,7 +2,7 @@ package com.example.newcomin.service;
 
 import com.example.newcomin.entity.*;
 import com.example.newcomin.entity.Reservation;
-import com.example.newcomin.entity.ReservationDTO;
+import com.example.newcomin.dto.ReservationResponse;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -15,13 +15,13 @@ public interface ReservationService {
             (User user, List<Long> companions, Room room, ReservationStatus reservationStatus,
              LocalDateTime startTime, LocalDateTime endTime, LocalDate reservationDate);
     // 전체 예약 조회
-    List<ReservationDTO> getAllReservations();
+    List<ReservationResponse> getAllReservations();
     // 예약 아이디로 조회
-    Optional<ReservationDTO> getReservationById(Long reservationId);
+    Optional<ReservationResponse> getReservationById(Long reservationId);
     // 회원으로 조회
-    List<ReservationDTO> getUserReservations(User user);
+    List<ReservationResponse> getUserReservations(User user);
     // 강의실로 조회
-    List<ReservationDTO> getReservationsByRoom(Room room);
+    List<ReservationResponse> getReservationsByRoom(Room room);
     // 예약 삭제
     void deleteReservation(Long reservationId);
     // 예약 상태 업데이트
