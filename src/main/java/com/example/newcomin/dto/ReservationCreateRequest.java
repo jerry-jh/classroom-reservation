@@ -16,4 +16,9 @@ public record ReservationCreateRequest(
         @NotNull(message = "시작 시각은 필수입니다.") LocalDateTime startTime,
         @NotNull(message = "종료 시각은 필수입니다.") LocalDateTime endTime,
         @NotNull(message = "예약 날짜는 필수입니다.") LocalDate reservationDate) {
+
+    // 동반자는 선택 항목이다. 안 보내면 빈 목록으로 본다.
+    public ReservationCreateRequest {
+        if (companions == null) companions = List.of();
+    }
 }

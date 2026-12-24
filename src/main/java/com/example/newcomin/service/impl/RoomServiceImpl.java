@@ -30,11 +30,11 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     public Room createRoom(Facility facility, Admin admin, String roomName, Integer roomCapacity) {
-        if (facility != null && admin != null && roomName != null && roomCapacity != null) {
+        if (facility != null && roomName != null && roomCapacity != null) {
 
             Room room = new Room();
             room.setFacilityId(facility);
-            room.setAdminId(admin);
+            room.setAdminId(admin); // 관리자는 없어도 된다
             room.setRoomName(roomName);
             room.setRoomCapacity(roomCapacity);
 

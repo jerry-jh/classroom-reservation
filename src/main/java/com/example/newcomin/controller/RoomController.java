@@ -29,7 +29,8 @@ public class RoomController {
     @PostMapping
     public ResponseEntity<RoomResponse> createRoom(@Valid @RequestBody RoomCreateRequest request) {
         Facility facility = facilityService.getFacilityById(request.facilityId().facilityId());
-        Admin admin = adminService.getAdminById(request.adminId().adminId());
+        Admin admin = request.adminId() == null ? null
+                : adminService.getAdminById(request.adminId().adminId());
         Room savedRoom = roomService.createRoom(facility, admin, request.roomName(), request.roomCapacity());
         return new ResponseEntity<>(RoomResponse.from(savedRoom), HttpStatus.CREATED);
     }
