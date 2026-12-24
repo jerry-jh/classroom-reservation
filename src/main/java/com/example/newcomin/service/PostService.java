@@ -1,5 +1,6 @@
 package com.example.newcomin.service;
 
+import com.example.newcomin.security.LoginUser;
 import com.example.newcomin.entity.Post;
 import com.example.newcomin.entity.User;
 
@@ -15,7 +16,7 @@ public interface PostService {
 
     List<Post> getAllPosts();
 
-    Post updatePost(Post post);
+    Post updatePost(Post post, LoginUser loginUser);
 
-    void deletePost(Long PostId);
+    void deletePost(Long postId, LoginUser loginUser);
 }

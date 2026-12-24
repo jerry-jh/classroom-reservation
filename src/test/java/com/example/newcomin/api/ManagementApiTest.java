@@ -38,7 +38,7 @@ class ManagementApiTest extends ApiTestSupport {
     @Test
     void 회원_등록에_기존_ID를_넣어도_기존_회원을_덮어쓰지_않는다() throws Exception {
         send("POST", "/users", """
-                {"userId":%d,"userEmail":"new@inha.edu","userName":"새회원","userRole":"STUDENT"}
+                {"userId":%d,"userEmail":"new@inha.edu","userName":"새회원","password":"password1"}
                 """.formatted(user.getUserId())).andExpect(status().isCreated());
         assertThat(userRepository.findById(user.getUserId()).orElseThrow().getUserName()).isEqualTo("김인하");
         assertThat(userRepository.count()).isEqualTo(2);
@@ -108,8 +108,8 @@ class ManagementApiTest extends ApiTestSupport {
     @Test
     void 건의사항_등록과_수정() throws Exception {
         send("POST", "/posts", """
-                {"userId":{"userId":%d},"postTitle":"제목","postContent":"내용"}
-                """.formatted(user.getUserId())).andExpect(status().isCreated());
+                {"postTitle":"제목","postContent":"내용"}
+                """).andExpect(status().isCreated());
         Post post = postRepository.findAll().get(0);
         String updated = """
                 {"postId":%d,"postTitle":"새 제목","postContent":"새 내용","postDate":"2030-01-01T09:30:00","userId":%s}
@@ -125,9 +125,11 @@ class ManagementApiTest extends ApiTestSupport {
 
     @ParameterizedTest(name = "{0} {1} {2}")
     @CsvSource(delimiter = '|', textBlock = """
-            POST | /users        | {"userName":"a","userRole":"STUDENT"}
-            POST | /users        | {"userEmail":"이메일아님","userName":"a","userRole":"STUDENT"}
-            POST | /users        | {"userEmail":"a@inha.edu","userName":" ","userRole":"STUDENT"}
+            POST | /users        | {"userName":"a","password":"password1"}
+            POST | /users        | {"userEmail":"이메일아님","userName":"a","password":"password1"}
+            POST | /users        | {"userEmail":"a@inha.edu","userName":" ","password":"password1"}
+            POST | /users        | {"userEmail":"a@inha.edu","userName":"a"}
+            POST | /users        | {"userEmail":"a@inha.edu","userName":"a","password":"short77"}
             PUT  | /users/1      | {"userEmail":"a@inha.edu","userName":"a"}
             POST | /admins       | {}
             PUT  | /admins/1     | {}
@@ -140,9 +142,9 @@ class ManagementApiTest extends ApiTestSupport {
             POST | /rooms        | {"roomName":"a","roomCapacity":0,"facilityId":{"facilityId":1},"adminId":{"adminId":1}}
             PUT  | /rooms/1      | {"roomName":"a"}
             PUT  | /rooms/1      | {"roomCapacity":10}
-            POST | /posts        | {"postTitle":"a","postContent":"b"}
-            POST | /posts        | {"userId":{},"postTitle":"a","postContent":"b"}
-            POST | /posts        | {"userId":{"userId":1},"postContent":"b"}
+            POST | /posts        | {"postContent":"b"}
+            POST | /posts        | {"postTitle":"a"}
+            POST | /posts        | {"postTitle":" ","postContent":"b"}
             PUT  | /posts/1      | {"postTitle":"a","postContent":"b"}
             """)
     void 잘못된_입력은_Valid가_400으로_막는다(String method, String path, String json) throws Exception {

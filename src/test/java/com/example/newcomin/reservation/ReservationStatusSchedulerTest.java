@@ -1,5 +1,6 @@
 package com.example.newcomin.reservation;
 
+import com.example.newcomin.security.LoginUser;
 import com.example.newcomin.entity.*;
 import com.example.newcomin.repository.ReservationRepository;
 import com.example.newcomin.repository.RoomRepository;
@@ -89,7 +90,7 @@ class ReservationStatusSchedulerTest {
         AtomicBoolean cancelled = new AtomicBoolean();
 
         SqlSpy.count(reservationService::updateReservationStatus, () -> {
-            CompletableFuture.runAsync(() -> reservationService.deleteReservation(id))
+            CompletableFuture.runAsync(() -> reservationService.deleteReservation(id, new LoginUser(user, false)))
                     .orTimeout(20, TimeUnit.SECONDS).join();
             cancelled.set(true);
         });

@@ -1,5 +1,7 @@
 package com.example.newcomin.api;
 
+import com.example.newcomin.entity.User;
+import com.example.newcomin.security.LoginUser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -17,11 +19,19 @@ class ErrorApiTest extends ApiTestSupport {
         return "{\"status\":%d,\"message\":\"%s\"}".formatted(status, message);
     }
 
-    String reservation(long userId, long roomId, long companionId) {
+    // 로그인한 뒤 회원 정보가 지워진 사람
+    LoginUser deletedUser() {
+        User deleted = new User();
+        deleted.setUserId(NONE);
+        deleted.setUserEmail("deleted@inha.edu");
+        return new LoginUser(deleted, false);
+    }
+
+    String reservation(long roomId, long companionId) {
         return """
-                {"userId":{"userId":%d},"roomId":{"roomId":%d},"companions":[%d],
+                {"roomId":{"roomId":%d},"companions":[%d],
                  "startTime":"2030-03-05T10:00:00","endTime":"2030-03-05T11:00:00","reservationDate":"2030-03-05"}
-                """.formatted(userId, roomId, companionId);
+                """.formatted(roomId, companionId);
     }
 
     // ---- 400 ----
@@ -42,7 +52,7 @@ class ErrorApiTest extends ApiTestSupport {
 
     @Test
     void 종료가_시작보다_빠르면_400() throws Exception {
-        String json = reservation(user.getUserId(), room.getRoomId(), user.getUserId()).replace("T11:", "T09:");
+        String json = reservation(room.getRoomId(), user.getUserId()).replace("T11:", "T09:");
         send("POST", "/reservations", json).andExpect(status().isBadRequest())
                 .andExpect(content().json(error(400, "종료 시각은 시작 시각보다 뒤여야 합니다."), true));
     }
@@ -63,7 +73,6 @@ class ErrorApiTest extends ApiTestSupport {
             PUT    | /rooms/999999999             | 강의실   | {"roomName":"a","roomCapacity":1}
             DELETE | /rooms/999999999             | 강의실   |
             GET    | /posts/999999999             | 건의사항 |
-            POST   | /posts                       | 사용자   | {"userId":{"userId":999999999},"postTitle":"a","postContent":"b"}
             PUT    | /posts/999999999             | 건의사항 | {"postTitle":"a","postContent":"b","postDate":"2030-01-01T00:00:00"}
             DELETE | /posts/999999999             | 건의사항 |
             GET    | /reservations/999999999      | 예약     |
@@ -80,20 +89,29 @@ class ErrorApiTest extends ApiTestSupport {
     @Test
     void 예약할_때_사용자나_강의실이나_동반자가_없으면_404() throws Exception {
         long u = user.getUserId(), r = room.getRoomId();
-        send("POST", "/reservations", reservation(NONE, r, u)).andExpect(status().isNotFound())
-                .andExpect(content().json(error(404, "존재하지 않는 사용자입니다."), true));
-        send("POST", "/reservations", reservation(u, NONE, u)).andExpect(status().isNotFound())
+        send("POST", "/reservations", reservation(NONE, u)).andExpect(status().isNotFound())
                 .andExpect(content().json(error(404, "존재하지 않는 강의실입니다."), true));
-        send("POST", "/reservations", reservation(u, r, NONE)).andExpect(status().isNotFound())
+        send("POST", "/reservations", reservation(r, NONE)).andExpect(status().isNotFound())
                 .andExpect(content().json(error(404, "존재하지 않는 사용자입니다."), true));
         assertThat(reservationRepository.count()).isZero();
+    }
+
+    @Test
+    void 로그인한_뒤_탈퇴한_사용자는_예약도_건의도_404() throws Exception {
+        loginUser = deletedUser();
+        send("POST", "/reservations", reservation(room.getRoomId(), user.getUserId())).andExpect(status().isNotFound())
+                .andExpect(content().json(error(404, "존재하지 않는 사용자입니다."), true));
+        send("POST", "/posts", "{\"postTitle\":\"a\",\"postContent\":\"b\"}").andExpect(status().isNotFound())
+                .andExpect(content().json(error(404, "존재하지 않는 사용자입니다."), true));
+        assertThat(reservationRepository.count()).isZero();
+        assertThat(postRepository.count()).isZero();
     }
 
     // ---- 409 ----
 
     @Test
     void 중복_예약은_409() throws Exception {
-        String json = reservation(user.getUserId(), room.getRoomId(), user.getUserId());
+        String json = reservation(room.getRoomId(), user.getUserId());
         send("POST", "/reservations", json).andExpect(status().isCreated());
         send("POST", "/reservations", json).andExpect(status().isConflict())
                 .andExpect(content().json(error(409, "이미 예약된 시간대입니다."), true));

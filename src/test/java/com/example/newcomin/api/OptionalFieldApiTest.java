@@ -16,9 +16,9 @@ class OptionalFieldApiTest extends ApiTestSupport {
     @ValueSource(strings = {"", "\"companions\":null,", "\"companions\":[],"})
     void 동반자가_없어도_예약된다(String companions) throws Exception {
         send("POST", "/reservations", """
-                {"userId":{"userId":%d},"roomId":{"roomId":%d},%s
+                {"roomId":{"roomId":%d},%s
                  "startTime":"2030-03-05T10:00:00","endTime":"2030-03-05T11:00:00","reservationDate":"2030-03-05"}
-                """.formatted(user.getUserId(), room.getRoomId(), companions))
+                """.formatted(room.getRoomId(), companions))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.companions").isEmpty());
         get("/reservations").andExpect(status().isOk()).andExpect(jsonPath("$[0].companions").isEmpty());

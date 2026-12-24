@@ -1,5 +1,6 @@
 package com.example.newcomin.service.impl;
 
+import com.example.newcomin.security.LoginUser;
 import com.example.newcomin.entity.Post;
 import com.example.newcomin.entity.User;
 import com.example.newcomin.exception.InvalidRequestException;
@@ -55,8 +56,9 @@ public class PostServiceImpl implements PostService {
     }
 
     @Override
-    public Post updatePost(Post post){
+    public Post updatePost(Post post, LoginUser loginUser){
         Post existingPost = getPostById(post.getPostId());
+        loginUser.requireSelfOrAdmin(existingPost.getUserId());
         existingPost.setPostTitle(post.getPostTitle());
         existingPost.setPostContent(post.getPostContent());
         existingPost.setPostDate(post.getPostDate());
@@ -65,7 +67,9 @@ public class PostServiceImpl implements PostService {
     }
 
     @Override
-    public void deletePost(Long postId){
-        postRepository.delete(getPostById(postId));
+    public void deletePost(Long postId, LoginUser loginUser){
+        Post post = getPostById(postId);
+        loginUser.requireSelfOrAdmin(post.getUserId());
+        postRepository.delete(post);
     }
 }

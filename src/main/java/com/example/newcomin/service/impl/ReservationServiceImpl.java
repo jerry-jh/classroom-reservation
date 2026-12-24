@@ -1,5 +1,6 @@
 package com.example.newcomin.service.impl;
 
+import com.example.newcomin.security.LoginUser;
 import com.example.newcomin.entity.*;
 import com.example.newcomin.entity.User;
 import com.example.newcomin.entity.Room;
@@ -93,8 +94,10 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     @Override
-    public void deleteReservation(Long reservationId) {
-        reservationRepository.delete(findReservation(reservationId));
+    public void deleteReservation(Long reservationId, LoginUser loginUser) {
+        Reservation reservation = findReservation(reservationId);
+        loginUser.requireSelfOrAdmin(reservation.getUserId());
+        reservationRepository.delete(reservation);
     }
 
     @Override

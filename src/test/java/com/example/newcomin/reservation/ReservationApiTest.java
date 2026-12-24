@@ -1,5 +1,6 @@
 package com.example.newcomin.reservation;
 
+import com.example.newcomin.security.LoginUser;
 import com.example.newcomin.entity.*;
 import com.example.newcomin.repository.*;
 import org.junit.jupiter.api.AfterEach;
@@ -16,6 +17,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -66,13 +68,13 @@ class ReservationApiTest {
 
     String validRequest() {
         return """
-                {"userId":{"userId":%d},"roomId":{"roomId":%d},"companions":[%d],
+                {"roomId":{"roomId":%d},"companions":[%d],
                  "startTime":"2030-03-05T10:00:00","endTime":"2030-03-05T11:00:00","reservationDate":"2030-03-05"}
-                """.formatted(user.getUserId(), room.getRoomId(), user.getUserId());
+                """.formatted(room.getRoomId(), user.getUserId());
     }
 
     ResultActions reserve(String json) throws Exception {
-        return mockMvc.perform(post("/api/reservations").contentType(MediaType.APPLICATION_JSON).content(json));
+        return mockMvc.perform(post("/api/reservations").with(user(new LoginUser(user, false))).contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     String expectedReservation(String startTime, String endTime) {
@@ -103,18 +105,15 @@ class ReservationApiTest {
         reserve(validRequest()).andExpect(status().isCreated());
         Long id = reservationRepository.findAll().get(0).getReservationId();
         String one = expectedReservation("10:00", "11:00");
-        mockMvc.perform(get("/api/reservations/" + id)).andExpect(content().json(one, true));
+        mockMvc.perform(get("/api/reservations/" + id).with(user(new LoginUser(user, false)))).andExpect(content().json(one, true));
         for (String url : new String[]{"", "/user/" + user.getUserId(), "/room/" + room.getRoomId()}) {
-            mockMvc.perform(get("/api/reservations" + url)).andExpect(content().json("[" + one + "]", true));
+            mockMvc.perform(get("/api/reservations" + url).with(user(new LoginUser(user, false)))).andExpect(content().json("[" + one + "]", true));
         }
     }
 
     // 정상 요청에서 한 곳만 바꿔서 보낸다.
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
-            userId가 없음          | "userId":\\{"userId":\\d+\\},           | ''
-            안쪽 userId가 없음     | "userId":\\{"userId":\\d+\\}            | "userId":{}
-            안쪽 userId가 null     | "userId":\\{"userId":\\d+\\}            | "userId":{"userId":null}
             roomId가 없음          | "roomId":\\{"roomId":\\d+\\},           | ''
             안쪽 roomId가 없음     | "roomId":\\{"roomId":\\d+\\}            | "roomId":{}
             안쪽 roomId가 null     | "roomId":\\{"roomId":\\d+\\}            | "roomId":{"roomId":null}

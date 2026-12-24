@@ -26,6 +26,10 @@ public class User implements Serializable{
     @Column(nullable = false, unique = true)
     private String userEmail;
 
+    // BCrypt로 바꾼 값만 넣는다. 로그인 기능이 생기기 전에 만든 회원은 null이고 로그인할 수 없다.
+    @JsonIgnore
+    private String password;
+
     @Column(nullable = false)
     private String userName;
 

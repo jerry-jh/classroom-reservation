@@ -1,5 +1,7 @@
 package com.example.newcomin.controller;
 
+import com.example.newcomin.security.LoginUser;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.example.newcomin.dto.ReservationCreateRequest;
 import com.example.newcomin.dto.ReservationCreateResponse;
 import com.example.newcomin.dto.ReservationResponse;
@@ -33,10 +35,11 @@ public class ReservationController {
     // 예약 정보 등록
     @PostMapping
     public ResponseEntity<ReservationCreateResponse> createReservation(
-            @Valid @RequestBody ReservationCreateRequest request) {
+            @Valid @RequestBody ReservationCreateRequest request,
+            @AuthenticationPrincipal LoginUser loginUser) {
         // 아래 조회들은 예약 트랜잭션이 시작되기 전에 끝난다.
         // createReservation 트랜잭션의 첫 쿼리는 강의실 잠금이어야 하므로, 이 메서드에 @Transactional을 붙이면 안 된다.
-        User user = userService.getUserById(request.userId().userId());
+        User user = userService.getUserById(loginUser.getUserId());
         Room room = roomService.getRoomById(request.roomId().roomId());
         for (Long companionId : request.companions()) {
             userService.getUserById(companionId); // 없는 사용자면 예외
@@ -92,8 +95,9 @@ public class ReservationController {
 
     // 삭제
     @DeleteMapping("/{reservationId}")
-    public ResponseEntity<String> deleteReservation(@PathVariable("reservationId") Long reservationId) {
-        reservationService.deleteReservation(reservationId);
+    public ResponseEntity<String> deleteReservation(@PathVariable("reservationId") Long reservationId,
+                                                    @AuthenticationPrincipal LoginUser loginUser) {
+        reservationService.deleteReservation(reservationId, loginUser);
         return ResponseEntity.ok("예약 정보를 삭제했습니다.");
     }
 }

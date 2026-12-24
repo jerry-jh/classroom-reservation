@@ -52,6 +52,22 @@ export DB_URL=jdbc:mysql://localhost:3306/comindata DB_USERNAME=... DB_PASSWORD=
 
 당시 사용한 EC2·RDS와 AWS 계정은 삭제했습니다.
 
+첫 관리자는 `ADMIN_EMAIL`, `ADMIN_PASSWORD` 환경변수로 만듭니다. (그 이메일의 회원이 없을 때만)
+
+## 로그인과 권한 (2026-12 추가)
+
+Spring Security 세션 로그인입니다. 가입과 로그인을 뺀 모든 API는 로그인해야 합니다.
+
+| 주소 | 누가 |
+|---|---|
+| `POST /api/users` (가입), `POST /api/login` | 누구나 |
+| `POST /api/logout`, `GET /api/users/me`, 강의실·시설·예약·건의사항 조회, 예약·건의사항 등록 | 로그인한 사람 |
+| 예약 삭제, 건의사항 수정·삭제, 회원 정보 조회·수정·탈퇴 | 본인과 관리자 |
+| 관리자 API 전체, 회원 목록, 시설·강의실 등록·수정·삭제, 회원 역할 변경 | 관리자 |
+
+로그인하지 않으면 401, 권한이 없으면 403입니다. 로그인은 JSON이 아니라 폼 형식(`userEmail=...&password=...`)입니다.
+요청 JSON이 바뀐 점은 [기록](docs/progress.md)의 4단계에 있습니다.
+
 ## 중복 예약 방지 (2026-12 추가)
 
 원본에는 같은 강의실·같은 시간대의 중복 예약을 막는 로직이 없었습니다. 이후 직접 추가했습니다.

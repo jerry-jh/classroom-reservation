@@ -1,5 +1,7 @@
 package com.example.newcomin.controller;
 
+import com.example.newcomin.security.LoginUser;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.example.newcomin.entity.Post;
 import com.example.newcomin.entity.User;
 import com.example.newcomin.dto.PostCreateRequest;
@@ -28,8 +30,9 @@ public class PostController {
 
     // 등록
     @PostMapping
-    public ResponseEntity<PostResponse> createPost(@Valid @RequestBody PostCreateRequest request) {
-        User user = userService.getUserById(request.userId().userId());
+    public ResponseEntity<PostResponse> createPost(@Valid @RequestBody PostCreateRequest request,
+                                                   @AuthenticationPrincipal LoginUser loginUser) {
+        User user = userService.getUserById(loginUser.getUserId());
         Post savedPost = postService.createPost(user, LocalDateTime.now(), request.postTitle(), request.postContent());
         return new ResponseEntity<>(PostResponse.from(savedPost), HttpStatus.CREATED);
     }
@@ -50,20 +53,22 @@ public class PostController {
     // 수정
     @PutMapping("/{postId}")
     public ResponseEntity<PostResponse> updatePost(@PathVariable("postId") Long postId,
-                                           @Valid @RequestBody PostUpdateRequest request){
+                                           @Valid @RequestBody PostUpdateRequest request,
+                                           @AuthenticationPrincipal LoginUser loginUser){
         Post post = new Post();
         post.setPostId(postId);
         post.setPostTitle(request.postTitle());
         post.setPostContent(request.postContent());
         post.setPostDate(request.postDate());
-        Post updatedPost = postService.updatePost(post);
+        Post updatedPost = postService.updatePost(post, loginUser);
         return new ResponseEntity<>(PostResponse.from(updatedPost), HttpStatus.OK);
     }
 
     // 삭제
     @DeleteMapping("/{postId}")
-    public  ResponseEntity<String> deletePost(@PathVariable("postId") Long postId){
-        postService.deletePost((postId));
+    public  ResponseEntity<String> deletePost(@PathVariable("postId") Long postId,
+                                              @AuthenticationPrincipal LoginUser loginUser){
+        postService.deletePost(postId, loginUser);
         return new ResponseEntity<>("건의사항을 삭제했습니다.", HttpStatus.OK);
     }
 }

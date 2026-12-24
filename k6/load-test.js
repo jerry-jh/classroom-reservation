@@ -6,7 +6,8 @@ import { check } from 'k6';
 
 const API = `${__ENV.BASE_URL || 'http://app:8080'}/api`;
 const VUS = 20, SECONDS = Number(__ENV.SECONDS || 30), ROOMS = 10, SEED = 1000;
-const JSON_HEADER = { headers: { 'Content-Type': 'application/json' } };
+// setup에서 로그인한 세션을 모든 가상 사용자가 같이 쓴다. (로그인 속도를 재는 테스트가 아니다)
+const params = (cookie) => ({ headers: { 'Content-Type': 'application/json', Cookie: cookie } });
 
 const NAMES = {
   listByRoom: '강의실별 예약 조회 (1곳 100건)',
@@ -31,8 +32,8 @@ Object.keys(NAMES).forEach((name, i) => {
   options.thresholds[`http_req_failed{scenario:${name}}`] = ['rate>=0'];
 });
 
-function post(path, body) {
-  return http.post(API + path, JSON.stringify(body), JSON_HEADER);
+function post(cookie, path, body) {
+  return http.post(API + path, JSON.stringify(body), params(cookie));
 }
 
 // n번째 1시간짜리 칸. 칸 번호가 다르면 시간이 겹치지 않는다.
@@ -40,45 +41,46 @@ function reservation(data, roomId, n) {
   const start = new Date(Date.UTC(2030, 0, 1) + n * 3600e3).toISOString().slice(0, 19);
   const end = new Date(Date.UTC(2030, 0, 1) + (n + 1) * 3600e3).toISOString().slice(0, 19);
   return {
-    userId: { userId: data.userId }, roomId: { roomId }, companions: [data.userId],
+    roomId: { roomId }, companions: [data.userId],
     startTime: start, endTime: end, reservationDate: start.slice(0, 10),
   };
 }
 
 export function setup() {
-  const userId = post('/users', {
-    userEmail: `load${Date.now()}@example.com`, userName: 'load', userRole: 'STUDENT',
-  }).json('userId');
-  const facilityId = post('/facilities', { facilityName: '부하테스트관' }).json('facilityId');
+  const login = http.post(`${API}/login`, { userEmail: __ENV.ADMIN_EMAIL, password: __ENV.ADMIN_PASSWORD });
+  if (login.status !== 200) throw new Error(`로그인 실패: ${login.status} ${login.body}`);
+  const userId = login.json('userId');
+  const cookie = `JSESSIONID=${login.cookies.JSESSIONID[0].value}`;
+  const facilityId = post(cookie, '/facilities', { facilityName: '부하테스트관' }).json('facilityId');
   const roomIds = [];
   for (let i = 0; i < ROOMS; i++) {
-    roomIds.push(post('/rooms', { roomName: `L${i}`, roomCapacity: 30, facilityId: { facilityId } }).json('roomId'));
+    roomIds.push(post(cookie, '/rooms', { roomName: `L${i}`, roomCapacity: 30, facilityId: { facilityId } }).json('roomId'));
   }
-  const data = { userId, roomIds };
+  const data = { cookie, userId, roomIds };
   for (let i = 0; i < SEED; i++) {
-    const res = post('/reservations', reservation(data, roomIds[i % ROOMS], Math.floor(i / ROOMS)));
+    const res = post(cookie, '/reservations', reservation(data, roomIds[i % ROOMS], Math.floor(i / ROOMS)));
     if (res.status !== 201) throw new Error(`준비 실패: ${res.status} ${res.body}`);
   }
   return data;
 }
 
 export function listByRoom(data) {
-  const res = http.get(`${API}/reservations/room/${data.roomIds[exec.scenario.iterationInTest % ROOMS]}`);
+  const res = http.get(`${API}/reservations/room/${data.roomIds[exec.scenario.iterationInTest % ROOMS]}`, params(data.cookie));
   check(res, { '200': (r) => r.status === 200 });
 }
 
-export function listAll() {
-  check(http.get(`${API}/reservations`), { '200': (r) => r.status === 200 });
+export function listAll(data) {
+  check(http.get(`${API}/reservations`, params(data.cookie)), { '200': (r) => r.status === 200 });
 }
 
 export function createManyRooms(data) {
   const i = exec.scenario.iterationInTest;
-  const res = post('/reservations', reservation(data, data.roomIds[i % ROOMS], SEED + i));
+  const res = post(data.cookie, '/reservations', reservation(data, data.roomIds[i % ROOMS], SEED + i));
   check(res, { '201': (r) => r.status === 201 });
 }
 
 export function createOneRoom(data) {
-  const res = post('/reservations', reservation(data, data.roomIds[0], 100000 + exec.scenario.iterationInTest));
+  const res = post(data.cookie, '/reservations', reservation(data, data.roomIds[0], 100000 + exec.scenario.iterationInTest));
   check(res, { '201': (r) => r.status === 201 });
 }
 

@@ -1,5 +1,6 @@
 package com.example.newcomin.api;
 
+import com.example.newcomin.security.LoginUser;
 import com.example.newcomin.entity.*;
 import com.example.newcomin.repository.*;
 import org.junit.jupiter.api.AfterEach;
@@ -12,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 // API 테스트가 같이 쓰는 준비 작업: 회원, 관리자, 시설, 강의실을 하나씩 만들어 둔다.
@@ -27,6 +29,8 @@ abstract class ApiTestSupport {
     @Autowired FacilityRepository facilityRepository;
     @Autowired UserRepository userRepository;
 
+    // 요청을 보내는 사람. 기본은 관리자(user)이고, 권한 검사는 AuthApiTest에서 실제 로그인으로 확인한다.
+    LoginUser loginUser;
     User user;
     Admin admin;
     Facility facility;
@@ -43,6 +47,7 @@ abstract class ApiTestSupport {
         admin = new Admin();
         admin.setUserId(user);
         admin = adminRepository.save(admin);
+        loginUser = new LoginUser(user, true);
         facility = new Facility();
         facility.setFacilityName("하이테크관");
         facility = facilityRepository.save(facility);
@@ -66,15 +71,15 @@ abstract class ApiTestSupport {
     }
 
     ResultActions send(String method, String path, String json) throws Exception {
-        return mockMvc.perform(request(HttpMethod.valueOf(method), "/api" + path)
+        return mockMvc.perform(request(HttpMethod.valueOf(method), "/api" + path).with(user(loginUser))
                 .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     ResultActions get(String path) throws Exception {
-        return mockMvc.perform(request(HttpMethod.GET, "/api" + path));
+        return mockMvc.perform(request(HttpMethod.GET, "/api" + path).with(user(loginUser)));
     }
 
     ResultActions delete(String path) throws Exception {
-        return mockMvc.perform(request(HttpMethod.DELETE, "/api" + path));
+        return mockMvc.perform(request(HttpMethod.DELETE, "/api" + path).with(user(loginUser)));
     }
 }
