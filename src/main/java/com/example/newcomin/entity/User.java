@@ -8,12 +8,15 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 import java.util.List;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+// 여러 건이 필요하면 하나씩 조회하지 않고 100건씩 in으로 묶어서 가져온다.
+@BatchSize(size = 100)
 @Entity
 @Table(name = "users")
 
