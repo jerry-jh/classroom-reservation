@@ -20,7 +20,7 @@ Java 17 · Spring Boot 3.1 · Spring Data JPA · MySQL · AWS EC2 · RDS
 
 ## 실행
 
-Docker만 있으면 됩니다. (앱 + MySQL, 주소는 http://localhost:8081)
+Docker만 있으면 됩니다. (앱 + MySQL, 화면은 http://localhost:8081)
 
 ```sh
 cp .env.example .env   # 비밀번호를 바꿔 주세요
