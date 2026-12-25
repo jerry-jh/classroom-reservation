@@ -2,6 +2,7 @@ package com.example.newcomin.controller;
 
 import com.example.newcomin.security.LoginUser;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.example.newcomin.dto.MeResponse;
 import com.example.newcomin.dto.UserCreateRequest;
 import com.example.newcomin.dto.UserUpdateRequest;
 import com.example.newcomin.dto.UserResponse;
@@ -31,8 +32,9 @@ public class UserController {
 
     // 로그인한 내 정보
     @GetMapping("/me")
-    public ResponseEntity<UserResponse> getMe(@AuthenticationPrincipal LoginUser loginUser){
-        return getUserById(loginUser.getUserId(), loginUser);
+    public ResponseEntity<MeResponse> getMe(@AuthenticationPrincipal LoginUser loginUser){
+        User user = userService.getUserById(loginUser.getUserId());
+        return ResponseEntity.ok(MeResponse.from(user, loginUser.isAdmin()));
     }
 
     // 조회 (본인이나 관리자만)

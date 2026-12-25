@@ -1,10 +1,109 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>강의실 예약</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<main id="auth" class="auth" hidden>
+    <h1>강의실 예약</h1>
+    <p class="muted">빈 강의실을 시간표에서 찾아 바로 예약하세요.</p>
+    <form id="login-form">
+        <label>이메일 <input name="userEmail" type="email" autocomplete="username" required></label>
+        <label>비밀번호 <input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="primary">로그인</button>
+        <button type="button" class="link" data-auth="signup">처음이신가요? 회원가입</button>
+    </form>
+    <form id="signup-form" hidden>
+        <label>이름 <input name="userName" autocomplete="name" required></label>
+        <label>이메일 <input name="userEmail" type="email" autocomplete="username" required></label>
+        <label>비밀번호 (8자 이상)
+            <input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="64" required></label>
+        <button class="primary">회원가입</button>
+        <button type="button" class="link" data-auth="login">이미 계정이 있어요</button>
+    </form>
+</main>
 
+<div id="app" hidden>
+    <header>
+        <strong class="brand">강의실 예약</strong>
+        <nav id="tabs">
+            <button data-tab="timetable">시간표</button>
+            <button data-tab="mine">내 예약</button>
+            <button data-tab="posts">건의사항</button>
+            <button data-tab="admin" id="admin-tab" hidden>관리</button>
+        </nav>
+        <span class="who"><span id="my-name"></span> <button id="logout" class="link">로그아웃</button></span>
+    </header>
+
+    <main>
+        <section id="timetable">
+            <div class="toolbar">
+                <button id="prev-day" aria-label="전날">‹</button>
+                <input id="day" type="date" aria-label="날짜" required>
+                <button id="next-day" aria-label="다음 날">›</button>
+                <button id="today">오늘</button>
+                <span class="spacer"></span>
+                <button id="new-reservation" class="primary">예약하기</button>
+            </div>
+            <div class="scroll"><div id="grid" class="grid"></div></div>
+            <p class="muted legend"><i class="mine"></i>내 예약 <i class="other"></i>다른 사람 예약 · 빈칸을 누르면 그 시간으로 예약합니다.</p>
+        </section>
+
+        <section id="mine" hidden><h2>내 예약</h2><ul id="my-list" class="list"></ul></section>
+
+        <section id="posts" hidden>
+            <h2>건의사항</h2>
+            <form id="post-form" class="panel">
+                <label>제목 <input name="postTitle" maxlength="255" required></label>
+                <label>내용 <textarea name="postContent" rows="3" maxlength="255" required></textarea></label>
+                <button class="primary">건의 올리기</button>
+            </form>
+            <ul id="post-list" class="list"></ul>
+        </section>
+
+        <section id="admin" hidden>
+            <h2>시설</h2>
+            <form id="facility-form" class="inline">
+                <label>시설 이름 <input name="facilityName" maxlength="255" required></label>
+                <button class="primary">시설 추가</button>
+            </form>
+            <ul id="facility-list" class="list"></ul>
+            <h2>강의실</h2>
+            <form id="room-form" class="inline">
+                <label>시설 <select name="facilityId" required></select></label>
+                <label>강의실 이름 <input name="roomName" maxlength="255" required></label>
+                <label>수용 인원 <input name="roomCapacity" type="number" min="1" value="30" required></label>
+                <button class="primary">강의실 추가</button>
+            </form>
+            <ul id="room-list" class="list"></ul>
+            <h2>회원</h2>
+            <ul id="user-list" class="list"></ul>
+        </section>
+    </main>
+</div>
+
+<dialog id="reserve-dialog">
+    <form id="reserve-form">
+        <h2>강의실 예약</h2>
+        <label>강의실 <select name="roomId" required></select></label>
+        <label>날짜 <input name="date" type="date" required></label>
+        <div class="pair">
+            <label>시작 <select name="start"></select></label>
+            <label>종료 <select name="end"></select></label>
+        </div>
+        <p id="reserve-error" class="error" role="alert"></p>
+        <div class="actions">
+            <button type="button" id="reserve-close">닫기</button>
+            <button class="primary">예약하기</button>
+        </div>
+    </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script src="/app.js"></script>
 </body>
 </html>
