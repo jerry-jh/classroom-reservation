@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 
 import java.io.Serializable;
 import java.time.LocalDate;
@@ -36,6 +37,8 @@ public class Reservation implements Serializable {
     @Column(nullable = false)
     private LocalDate reservationDate;
 
+    // 동반자를 예약마다 따로 조회하지 않고, 예약 100건씩 in으로 묶어서 가져온다.
+    @BatchSize(size = 100)
     @ElementCollection
     @JoinTable(name = "reservation_companions",
             joinColumns = @JoinColumn(name = "reservationId"))
