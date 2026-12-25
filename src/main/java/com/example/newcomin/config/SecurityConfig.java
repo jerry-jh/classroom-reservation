@@ -42,6 +42,8 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         // 상태 확인과 지표. docker-compose에서는 밖으로 열지 않는 포트로만 나간다.
                         .requestMatchers(EndpointRequest.to("health", "prometheus")).permitAll()
+                        // 화면 파일. 데이터는 없고, 데이터는 아래 API 규칙이 막는다.
+                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/app.js", "/style.css").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/users").permitAll() // 회원가입
 
                         // 관리자 기능

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -153,6 +154,18 @@ class AuthApiTest extends ApiTestSupport {
     void 로그인하지_않으면_401(String method, String path) throws Exception {
         as(null, method, path, "{}").andExpect(status().isUnauthorized())
                 .andExpect(content().json("{\"status\":401,\"message\":\"로그인이 필요합니다.\"}", true));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/", "/index.html", "/app.js", "/style.css"})
+    void 화면_파일은_로그인하지_않아도_열린다(String path) throws Exception {
+        mockMvc.perform(request(HttpMethod.GET, path)).andExpect(status().isOk());
+    }
+
+    @Test
+    void 내_정보에_관리자인지_나온다() throws Exception {
+        as(kim, "GET", "/users/me", null).andExpect(jsonPath("$.admin").value(false));
+        as(adminSession, "GET", "/users/me", null).andExpect(jsonPath("$.admin").value(true));
     }
 
     // ---- 관리자 기능은 관리자만 ----
