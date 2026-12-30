@@ -1,2 +1,4 @@
 # 리눅스 컨테이너 안에서 실행하므로 Windows에서도 LF로 받는다. (CRLF면 "bad interpreter" 오류가 난다)
 gradlew text eol=lf
+# 배포 서버(리눅스)에서 실행하는 스크립트
+*.sh text eol=lf

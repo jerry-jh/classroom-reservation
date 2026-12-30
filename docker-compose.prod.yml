@@ -1,0 +1,115 @@
+# 배포 서버용 (vCPU 2, 메모리 4GB). 로컬용 docker-compose.yml과 따로 쓴다.
+# 켜기: docker compose -f docker-compose.prod.yml up -d --build --wait
+# 순서와 이유: docs/ncp-deploy.md
+#
+# 이름이 로컬과 달라서 볼륨도 따로 생긴다. 로컬 DB와 섞이지 않는다.
+name: classroom-reservation-prod
+
+# 모든 서비스 공통: 죽거나 서버가 재부팅되면 다시 켜고, 로그는 서비스마다 최대 30MB만 남긴다.
+x-common: &common
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  # 밖으로 열린 것은 여기뿐이다. HTTPS 인증서를 스스로 받고 갱신한다.
+  caddy:
+    <<: *common
+    image: caddy:2.11-alpine
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:?.env에 DOMAIN을 넣어 주세요}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # 인증서를 보관한다. 지우면 다시 발급받아야 하고, 발급 횟수에는 제한이 있다.
+      - caddy-data:/data
+    mem_limit: 128m
+
+  app:
+    <<: *common
+    build: .
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      # docker: 지표를 9091 포트로 분리. prod: Flyway, validate, secure 쿠키
+      SPRING_PROFILES_ACTIVE: docker,prod
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/comindata
+      SPRING_DATASOURCE_USERNAME: comin
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      # Flyway 없이 쓰던 DB를 옮겨 올 때 딱 한 번만 true로 켠다.
+      SPRING_FLYWAY_BASELINE_ON_MIGRATE: ${FLYWAY_BASELINE_ON_MIGRATE:-false}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?.env에 ADMIN_EMAIL을 넣어 주세요}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?.env에 ADMIN_PASSWORD를 넣어 주세요}
+      CORS_ALLOWED_ORIGINS: https://${DOMAIN}
+      # 힙은 컨테이너 메모리의 절반까지만 쓴다. 메모리가 바닥나면 멈춘 채 있지 않고 종료해서 다시 켜지게 한다.
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError
+      TZ: Asia/Seoul
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:9091/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 90s
+    mem_limit: 768m
+
+  mysql:
+    <<: *common
+    image: mysql:8.4
+    command: --innodb-buffer-pool-size=256M --max-connections=50
+    environment:
+      MYSQL_DATABASE: comindata
+      MYSQL_USER: comin
+      MYSQL_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD를 넣어 주세요}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?.env에 DB_ROOT_PASSWORD를 넣어 주세요}
+      TZ: Asia/Seoul
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # 127.0.0.1(TCP)로 물어야 한다. 첫 실행 때 잠깐 뜨는 초기화용 서버는 TCP를 받지 않는다.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u comin -p$$MYSQL_PASSWORD --silent"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 60s
+    mem_limit: 1g
+
+  prometheus:
+    <<: *common
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # 둘 중 먼저 닿는 쪽에서 오래된 지표를 지운다. 디스크가 차지 않게 한다.
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=2GB
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    mem_limit: 256m
+
+  grafana:
+    <<: *common
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?.env에 GRAFANA_PASSWORD를 넣어 주세요}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      # 127.0.0.1: 서버 안에서만 열린다. 밖에서는 SSH 터널로만 볼 수 있다.
+      - "127.0.0.1:3001:3000"
+    mem_limit: 512m
+
+volumes:
+  mysql-data:
+  caddy-data:
+  prometheus-data:

@@ -52,6 +52,8 @@ export DB_URL=jdbc:mysql://localhost:3306/comindata DB_USERNAME=... DB_PASSWORD=
 
 당시 사용한 EC2·RDS와 AWS 계정은 삭제했습니다.
 
+서버 1대에 다시 배포하는 방법은 [docs/ncp-deploy.md](docs/ncp-deploy.md)에 있습니다.
+
 첫 관리자는 `ADMIN_EMAIL`, `ADMIN_PASSWORD` 환경변수로 만듭니다. (그 이메일의 회원이 없을 때만)
 
 ## 로그인과 권한 (2026-12 추가)
