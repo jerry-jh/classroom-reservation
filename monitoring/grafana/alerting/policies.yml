@@ -1,0 +1,12 @@
+# 언제, 얼마나 자주 보낼지
+apiVersion: 1
+policies:
+  - orgId: 1
+    receiver: discord
+    group_by: [alertname]
+    # 처음 울릴 때: 같은 알람이 더 있는지 10초만 기다렸다가 보낸다.
+    group_wait: 10s
+    # 상태가 바뀌었을 때(복구 등): 최대 1분 안에 보낸다.
+    group_interval: 1m
+    # 계속 고장 난 상태면 12시간에 한 번만 다시 알린다. 잊지 않을 정도이고 시끄럽지 않다.
+    repeat_interval: 12h

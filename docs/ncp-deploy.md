@@ -5,7 +5,9 @@
 ```
 인터넷 ──80·443──▶ Caddy ──▶ 앱 ──▶ MySQL
                               ▲
-       SSH 터널 ──▶ Grafana ──▶ Prometheus
+       SSH 터널 ──▶ Grafana ──▶ Prometheus ◀── node-exporter
+                      │
+                      └──▶ 디스코드 알람
 ```
 
 밖으로 열린 것은 Caddy뿐이다. 서버를 만드는 순간부터 요금이 나오니, 시작하기 전에 NCP 요금 계산기로 확인한다.
@@ -84,7 +86,7 @@ ssh 관리자이름@공인IP
    cp .env.prod.example .env && chmod 600 .env
    ```
 
-   `openssl rand -hex 24`를 네 번 실행해서 비밀번호 4개를 만들고, `nano .env`로 비밀번호와 `DOMAIN`, `ADMIN_EMAIL`을 채운다. DB 비밀번호는 처음 켤 때 정해지므로 켜기 전에 채워야 한다.
+   `openssl rand -hex 24`를 네 번 실행해서 비밀번호 4개를 만들고, `nano .env`로 비밀번호와 `DOMAIN`, `ADMIN_EMAIL`, `DISCORD_WEBHOOK_URL`(8번 참고)을 채운다. DB 비밀번호는 처음 켤 때 정해지므로 켜기 전에 채워야 한다.
 
 3. **켠다.** 이유: 빌드부터 정상 확인까지 한 번에 한다. 테이블은 Flyway가 만든다.
 
@@ -180,6 +182,45 @@ ssh 관리자이름@공인IP
    ```
 
 관리자 비밀번호는 옮겨 온 DB의 것을 쓴다. `.env`의 `ADMIN_PASSWORD`는 그 이메일의 회원이 없을 때만 쓰인다.
+
+## 8. 장애 알람 켜기
+
+이미 배포한 서버에 알람을 추가하는 순서다. **2번(.env)을 3번(코드 받기)보다 먼저 한다.** 새 compose 파일은 `DISCORD_WEBHOOK_URL`이 없으면 실행되지 않고, 매일 하는 백업도 같이 멈추기 때문이다.
+
+1. **디스코드에서 웹훅 주소를 만든다.** 알람 받을 채널의 **설정(톱니바퀴) > 연동 > 웹후크 > 새 웹후크 > 웹후크 URL 복사**.
+   이유: 이 주소로 보낸 글이 채널에 올라온다. 주소를 아는 사람은 누구나 글을 쓸 수 있으니 비밀번호처럼 다룬다.
+2. **서버의 `.env`에 추가한다.** `nano .env`를 열고 맨 아래에 `DISCORD_WEBHOOK_URL=복사한주소`를 넣는다.
+   이유: 명령어로 넣으면 주소가 셸 기록에 남는다.
+3. **새 버전을 올린다.** 이유: 6번과 같다. 백업부터 한다.
+
+   ```bash
+   cd ~/classroom-reservation && ./scripts/backup.sh && git pull && docker compose -f docker-compose.prod.yml up -d --build --wait
+   ```
+
+4. **알람이 오는지 직접 확인한다.** 앱을 끄면 2~3분 뒤 🔴, 다시 켜면 1~2분 뒤 🟢가 와야 한다. 그동안 사이트는 접속이 안 된다.
+   이유: 울려 본 적 없는 알람은 믿을 수 없다.
+
+   ```bash
+   docker compose -f docker-compose.prod.yml stop app
+   ```
+
+   ```bash
+   docker compose -f docker-compose.prod.yml start app
+   ```
+
+5. **밖에서 보는 감시를 켠다.** GitHub 저장소의 **Settings > Secrets and variables > Actions**에서
+   - **Variables** 탭: `SITE_URL` = `https://도메인`
+   - **Secrets** 탭: `DISCORD_WEBHOOK_URL` = 웹훅 주소
+
+   그다음 **Actions > uptime > Run workflow**로 한 번 실행하고, 로그에 `1번째 확인: 200`이 나오는지 본다.
+   이유: 서버가 통째로 죽으면 서버 안의 Grafana도 알람을 못 보낸다. GitHub이 10분마다 밖에서 확인한다.
+
+**알람 규칙과 기준값의 이유**는 [monitoring/grafana/alerting/rules.yml](../monitoring/grafana/alerting/rules.yml)에 하나씩 적혀 있다. 고칠 때는 이 파일을 고치고 다시 올린다. Grafana 화면에서는 고칠 수 없다.
+
+**알아둘 점**
+- 같은 장애가 계속되면 12시간에 한 번만 다시 알린다.
+- GitHub 예약 실행은 붐비면 늦어진다. 저장소에 60일 동안 활동이 없으면 꺼지므로 Actions 화면에서 다시 켜야 한다.
+- 이번부터 Grafana 비밀번호는 Grafana가 처음 켜질 때 정해지고, 나중에 `.env`를 바꿔도 적용되지 않는다.
 
 ## 주의
 
