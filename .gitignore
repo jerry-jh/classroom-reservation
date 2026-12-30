@@ -43,3 +43,6 @@ src/main/resources/application.properties
 
 ### DB 백업 (회원 정보가 들어 있어 커밋하지 않는다) ###
 backups/
+
+### Python ###
+__pycache__/

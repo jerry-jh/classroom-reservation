@@ -26,6 +26,13 @@ jobs:
           name: test-report
           path: build/reports/tests/test
 
+  # 로그 요약 스크립트. 개인정보가 가려지는지 확인한다.
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s scripts
+
   docker-image:
     runs-on: ubuntu-latest
     steps:
