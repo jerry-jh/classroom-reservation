@@ -92,17 +92,39 @@ services:
       - --storage.tsdb.retention.time=15d
       - --storage.tsdb.retention.size=2GB
     volumes:
-      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus.prod.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
     mem_limit: 256m
+
+  # 서버의 메모리와 디스크 사용량. 포트를 열지 않으므로 Prometheus만 볼 수 있다.
+  node-exporter:
+    <<: *common
+    image: prom/node-exporter:v1.10.2
+    command:
+      # 필요한 두 가지만 켠다.
+      - --collector.disable-defaults
+      - --collector.meminfo
+      - --collector.filesystem
+    volumes:
+      # 서버 전체(/)를 보여 주지 않고, DB 볼륨과 같은 디스크에 있는 폴더 하나로 남은 용량을 잰다.
+      - prometheus-data:/docker-disk:ro
+    mem_limit: 64m
 
   grafana:
     <<: *common
     image: grafana/grafana:13.4.1
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?.env에 GRAFANA_PASSWORD를 넣어 주세요}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:?.env에 DISCORD_WEBHOOK_URL을 넣어 주세요}
+      # 알람에 붙는 링크 주소. SSH 터널(3002)을 켜 두면 열린다.
+      GF_SERVER_ROOT_URL: http://localhost:3002
     volumes:
-      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      # 알람은 배포 서버에서만 쓴다. 그래서 로컬용 compose가 읽는 provisioning 폴더 밖에 둔다.
+      - ./monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/alerting:/etc/grafana/provisioning/alerting:ro
+      # 어떤 알람을 이미 보냈는지 기억한다. 없으면 다시 켤 때마다 같은 알람이 또 온다.
+      - grafana-data:/var/lib/grafana
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
       # 127.0.0.1: 서버 안에서만 열린다. 밖에서는 SSH 터널로만 볼 수 있다.
@@ -113,3 +135,4 @@ volumes:
   mysql-data:
   caddy-data:
   prometheus-data:
+  grafana-data:

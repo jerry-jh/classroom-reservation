@@ -1,0 +1,172 @@
+# 알람 규칙. 30초마다 확인한다.
+# for: 조건이 이만큼 이어져야 울린다. 잠깐 튀는 것을 거른다.
+# noDataState / execErrState: 지표가 없거나 조회에 실패했을 때. "앱 다운"만 울리게 해서 같은 원인으로 여러 개가 울리지 않게 한다.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: classroom-reservation
+    folder: 장애 알람
+    interval: 30s
+    rules:
+      # 배포할 때 앱이 다시 켜지는 데 1분쯤 걸린다. 그보다 길게 꺼져 있을 때만 울리도록 2분으로 둔다.
+      # 지표가 아예 없어도(Prometheus가 꺼진 경우) 알 수 없는 상태이므로 울린다.
+      - uid: app-down
+        title: 앱 다운
+        condition: B
+        for: 2m
+        noDataState: Alerting
+        execErrState: Alerting
+        annotations:
+          summary: '앱이 2분 넘게 응답하지 않습니다.'
+          description: '확인: docker compose -f docker-compose.prod.yml ps 와 logs --tail 100 app'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 'up{job="classroom-reservation"}'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+
+      # 이용자가 적어 비율은 1건에도 크게 튄다. 그래서 건수로 본다. 우연한 1~2건은 넘기고 5분에 3건부터 울린다.
+      - uid: http-5xx
+        title: 5xx 오류 증가
+        condition: B
+        for: 0s
+        noDataState: OK
+        execErrState: OK
+        annotations:
+          summary: '최근 5분 동안 서버 오류(5xx)가 3건 이상 났습니다.'
+          description: '5분 동안 약 {{ printf "%.0f" $values.A.Value }}건. 확인: logs --since 10m app 에서 ERROR'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 'sum(increase(http_server_requests_seconds_count{status=~"5.."}[5m])) or vector(0)'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [2] }
+
+      # 1초가 넘으면 느리다고 느낀다. 평소 강의실별 조회는 부하 테스트에서도 p95가 0.24초였다. 요청이 20건보다 적으면 한 건에 흔들리므로 보지 않는다.
+      - uid: latency-p95
+        title: 응답 지연
+        condition: B
+        for: 5m
+        noDataState: OK
+        execErrState: OK
+        annotations:
+          summary: '요청 100개 중 5개가 1초 넘게 걸리는 상태가 5분째입니다.'
+          description: 'p95 {{ printf "%.1f" $values.A.Value }}초. 확인: Grafana의 주소별 응답 시간'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: '(histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m]))) and sum(increase(http_server_requests_seconds_count[5m])) > 20) or vector(0)'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [1] }
+
+      # 잠깐 기다리는 것은 정상이다. 1분 내내 기다리는 요청이 있고 그 상태가 1분 더 이어지면 커넥션 10개가 모자란 것이다. 30초를 기다린 요청은 오류가 된다.
+      - uid: db-pool-waiting
+        title: DB 커넥션 대기
+        condition: B
+        for: 1m
+        noDataState: OK
+        execErrState: OK
+        annotations:
+          summary: 'DB 커넥션을 기다리는 요청이 계속 있습니다.'
+          description: '최소 {{ printf "%.0f" $values.A.Value }}개가 대기 중. 확인: MySQL이 켜져 있는지, 느린 쿼리가 있는지'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 'max(min_over_time(hikaricp_connections_pending[1m])) or vector(0)'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+
+      # 4GB의 10%는 약 400MB다. 이보다 적으면 리눅스가 프로그램을 강제로 끌 수 있다. 빌드 중 잠깐 오르는 것은 5분으로 거른다.
+      - uid: server-memory
+        title: 서버 메모리 부족
+        condition: B
+        for: 5m
+        noDataState: OK
+        execErrState: OK
+        annotations:
+          summary: '서버 메모리를 90% 넘게 쓰고 있습니다.'
+          description: '사용률 {{ printf "%.0f" $values.A.Value }}%. 확인: docker stats --no-stream'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: '100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [90] }
+
+      # 디스크가 꽉 차면 MySQL이 저장을 못 한다. 천천히 차므로 15% 남았을 때 알리면 치울 시간이 있다.
+      - uid: server-disk
+        title: 서버 디스크 부족
+        condition: B
+        for: 5m
+        noDataState: OK
+        execErrState: OK
+        annotations:
+          summary: '서버 디스크를 85% 넘게 썼습니다.'
+          description: '사용률 {{ printf "%.0f" $values.A.Value }}%. 확인: df -h, docker system df, backups 폴더'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: '100 * (1 - node_filesystem_avail_bytes{mountpoint="/docker-disk"} / node_filesystem_size_bytes{mountpoint="/docker-disk"})'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [85] }
