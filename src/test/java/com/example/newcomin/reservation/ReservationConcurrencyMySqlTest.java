@@ -16,7 +16,7 @@ class ReservationConcurrencyMySqlTest extends ReservationConcurrencyTest {
     // 설정 실수로 H2에서 돌면서 통과한 것처럼 보이는 일을 막는다.
     @Test
     void 실제_MySQL의_REPEATABLE_READ에서_돌고_있다() {
-        assertThat(jdbcTemplate.queryForObject("select version()", String.class)).startsWith("8.0");
+        assertThat(jdbcTemplate.queryForObject("select version()", String.class)).startsWith("8.4");
         assertThat(jdbcTemplate.queryForObject("select @@transaction_isolation", String.class))
                 .isEqualTo("REPEATABLE-READ");
     }
