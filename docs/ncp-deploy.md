@@ -222,6 +222,49 @@ ssh 관리자이름@공인IP
 - GitHub 예약 실행은 붐비면 늦어진다. 저장소에 60일 동안 활동이 없으면 꺼지므로 Actions 화면에서 다시 켜야 한다.
 - 이번부터 Grafana 비밀번호는 Grafana가 처음 켜질 때 정해지고, 나중에 `.env`를 바꿔도 적용되지 않는다.
 
+## 9. 하루 로그 요약 켜기
+
+매일 아침 최근 24시간의 에러·경고 수, 많이 나온 예외, 1초 넘게 걸린 요청을 디스코드로 보낸다. 8번을 먼저 끝내야 한다.
+
+1. **서버 시간을 한국 시간으로 맞춘다.** 이유: cron은 서버 시간대로 움직인다. 5번의 새벽 4시 백업도 이때부터 한국 시간 4시가 된다.
+
+   ```bash
+   sudo timedatectl set-timezone Asia/Seoul && sudo systemctl restart cron
+   ```
+
+2. **새 버전을 올린다.** 이유: 느린 요청을 로그에 남기는 코드가 앱에 들어 있다.
+
+   ```bash
+   cd ~/classroom-reservation && ./scripts/backup.sh && git pull && docker compose -f docker-compose.prod.yml up -d --build --wait
+   ```
+
+3. **보내기 전에 화면으로 먼저 본다.** 이유: 가려져야 할 값이 남아 있지 않은지 직접 확인한다.
+
+   ```bash
+   python3 scripts/log_summary.py --dry-run
+   ```
+
+4. **한 번 보내 본다.** 디스코드에 📋 메시지가 오면 된다.
+
+   ```bash
+   python3 scripts/log_summary.py
+   ```
+
+5. **매일 아침 9시에 실행한다.** 이유: 하루를 시작할 때 어제 일을 볼 수 있다.
+
+   ```bash
+   (crontab -l 2>/dev/null; echo "0 9 * * * cd $PWD && python3 scripts/log_summary.py >> backups/log-summary.log 2>&1") | crontab -
+   ```
+
+6. **(선택) AI 요약을 붙인다.** NCP 콘솔의 **CLOVA Studio > API 키**에서 키를 발급받아 서버의 `.env`에 `CLOVA_API_KEY=키`로 넣는다. 앱을 다시 켤 필요는 없다.
+   이유: 집계만으로도 충분하므로 필요할 때만 쓴다. 키가 없거나 호출이 실패하면 집계만 온다.
+   쓴 만큼 요금이 나온다. 에러·경고·느린 요청이 하나도 없는 날은 부르지 않는다.
+
+**알아둘 점**
+- 새 버전을 올리면 앱 컨테이너가 새로 만들어져 그전 로그가 사라진다. 요약의 괄호 안 시간이 실제로 확인한 범위다.
+- 이메일, IP, 토큰, 비밀번호, 전화번호 모양은 가리고 보낸다. 하지만 **사람 이름처럼 모양이 정해지지 않은 값은 가리지 못할 수 있다.** 채널은 나만 볼 수 있게 둔다.
+- AI 요약은 틀릴 수 있다. 판단은 집계와 실제 로그로 한다.
+
 ## 주의
 
 - `docker compose down -v`는 쓰지 않는다. `-v`가 DB와 인증서를 지운다. 끌 때는 `-v` 없이 `down`만 한다.
