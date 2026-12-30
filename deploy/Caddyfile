@@ -1,0 +1,17 @@
+{
+	servers {
+		# HTTP/3은 443/udp도 열어야 한다. 쓰지 않으므로 끈다.
+		protocols h1 h2
+	}
+}
+
+# 도메인을 적으면 Caddy가 인증서를 받고, http로 온 요청을 https로 보낸다.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# 지표는 앱의 9091 포트에만 있어 원래도 안 보인다. 나중에 설정이 바뀌어도 막히도록 한 번 더 막는다.
+	@actuator path /actuator /actuator/*
+	respond @actuator 404
+
+	reverse_proxy app:8080
+}
