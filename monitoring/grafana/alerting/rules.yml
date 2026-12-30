@@ -1,7 +1,6 @@
 # 알람 규칙. 30초마다 확인한다.
 # for: 조건이 이만큼 이어져야 울린다. 잠깐 튀는 것을 거른다.
 # noDataState / execErrState: 지표가 없거나 조회에 실패했을 때. "앱 다운"만 울리게 해서 같은 원인으로 여러 개가 울리지 않게 한다.
-# $$values: 이 파일에서 $는 환경변수로 읽히므로 두 번 쓴다.
 apiVersion: 1
 groups:
   - orgId: 1
@@ -46,7 +45,7 @@ groups:
         execErrState: OK
         annotations:
           summary: '최근 5분 동안 서버 오류(5xx)가 3건 이상 났습니다.'
-          description: '5분 동안 약 {{ printf "%.0f" $$values.A.Value }}건. 확인: logs --since 10m app 에서 ERROR'
+          description: '5분 동안 약 {{ printf "%.0f" $values.A.Value }}건. 확인: logs --since 10m app 에서 ERROR'
         data:
           - refId: A
             relativeTimeRange: { from: 600, to: 0 }
@@ -73,7 +72,7 @@ groups:
         execErrState: OK
         annotations:
           summary: '요청 100개 중 5개가 1초 넘게 걸리는 상태가 5분째입니다.'
-          description: 'p95 {{ printf "%.1f" $$values.A.Value }}초. 확인: Grafana의 주소별 응답 시간'
+          description: 'p95 {{ printf "%.1f" $values.A.Value }}초. 확인: Grafana의 주소별 응답 시간'
         data:
           - refId: A
             relativeTimeRange: { from: 600, to: 0 }
@@ -100,7 +99,7 @@ groups:
         execErrState: OK
         annotations:
           summary: 'DB 커넥션을 기다리는 요청이 계속 있습니다.'
-          description: '최소 {{ printf "%.0f" $$values.A.Value }}개가 대기 중. 확인: MySQL이 켜져 있는지, 느린 쿼리가 있는지'
+          description: '최소 {{ printf "%.0f" $values.A.Value }}개가 대기 중. 확인: MySQL이 켜져 있는지, 느린 쿼리가 있는지'
         data:
           - refId: A
             relativeTimeRange: { from: 600, to: 0 }
@@ -127,7 +126,7 @@ groups:
         execErrState: OK
         annotations:
           summary: '서버 메모리를 90% 넘게 쓰고 있습니다.'
-          description: '사용률 {{ printf "%.0f" $$values.A.Value }}%. 확인: docker stats --no-stream'
+          description: '사용률 {{ printf "%.0f" $values.A.Value }}%. 확인: docker stats --no-stream'
         data:
           - refId: A
             relativeTimeRange: { from: 600, to: 0 }
@@ -154,7 +153,7 @@ groups:
         execErrState: OK
         annotations:
           summary: '서버 디스크를 85% 넘게 썼습니다.'
-          description: '사용률 {{ printf "%.0f" $$values.A.Value }}%. 확인: df -h, docker system df, backups 폴더'
+          description: '사용률 {{ printf "%.0f" $values.A.Value }}%. 확인: df -h, docker system df, backups 폴더'
         data:
           - refId: A
             relativeTimeRange: { from: 600, to: 0 }
